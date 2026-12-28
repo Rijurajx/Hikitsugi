@@ -13,6 +13,23 @@ const exec = (cmd: string, ...args: string[]) =>
 const file = exec("npm", "pack", pkg).trim();
 exec("npm", "install", "--global", "./" + file);
 const cli = path.join(cwd, "bin/hikitsugi");
+// Everything listed here becomes public when the package is published.
+const contents = exec("tar", "-tzf", file).trim().split("\n");
+const ui = /^package\/dist\/ui\/(index\.html|assets\/index-[\w-]+\.(js|css))$/;
+assert.deepEqual(contents.filter((name) => !ui.test(name)).sort(), [
+  "package/LICENSE",
+  "package/NOTICE",
+  "package/README.md",
+  "package/dist/main.js",
+  "package/package.json",
+]);
+assert.equal(contents.length, 8);
+for (const name of contents)
+  assert.doesNotMatch(exec("tar", "-xzOf", file, name), /\/(Users|home)\/\w/);
+assert.equal(
+  fs.readFileSync(path.join(pkg, "LICENSE"), "utf8"),
+  fs.readFileSync(path.join(pkg, "../../LICENSE"), "utf8"),
+);
 fs.mkdirSync("project");
 process.chdir("project");
 exec("git", "init", "-b", "main");

@@ -6,7 +6,7 @@ Switch between Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot, Kiro, 
 
 Built on [Stateful Swarms](https://github.com/dl1683/irys-stateful-swarms/tree/master/packages/blackboard-mcp) using its MIT-licensed local @iqidis/blackboard-mcp 0.2.4. Independent project. No model account required.
 
-The [live Kiro CLI to Codex CLI test](docs/live-handover.md) recovered three linked records with an empty SQLite index. Enabling the worker flagged all three for review. The live test requires authenticated clients.
+In a [live handover from Claude Code to the Kiro app](docs/live-apps.md), Kiro finished a half-done task from one line of instruction. The [live Kiro CLI to Codex CLI test](docs/live-handover.md) recovered three linked records with an empty SQLite index. Enabling the worker flagged all three for review. The live test requires authenticated clients.
 
 ## Try the two-session demo
 

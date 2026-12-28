@@ -28,7 +28,7 @@ Use `--all` for every client in the table. `--both` still means Kiro and Codex. 
 
 For Windsurf, Cline or any other MCP client, run `hikitsugi init --manual` and paste the printed entry into that client's MCP settings. The entry names one checkout, so add a separate entry for each project if the client keeps a single global file.
 
-Automated tests start the server from every generated file and pass one task between all of them. Real clients checked so far are Kiro CLI and Codex CLI for a full handover, and Claude Code 2.1.358 for the connection. Other clients follow their published formats and have not been run yet.
+Automated tests start the server from every generated file and pass one task between all of them. Two full handovers have been checked with real clients, [Claude Code to the Kiro app](https://github.com/Rijurajx/Hikitsugi/blob/main/docs/live-apps.md) and [Kiro CLI to Codex CLI](https://github.com/Rijurajx/Hikitsugi/blob/main/docs/live-handover.md). Other clients follow their published formats and have not been run yet.
 
 Generated files use absolute paths and local Git exclusions. AGENTS.md is visible to Git. Review it before sharing. Claude Code reads AGENTS.md only when the project has no CLAUDE.md. If yours has one, add `@AGENTS.md` to it. Existing files require manual merge using the printed snippets. Copy only the Hikitsugi entry into an existing config. Status reports file ownership and edits. Verify an actual connection by requesting a checkpoint ID.
 
@@ -49,7 +49,7 @@ hikitsugi init --both --hooks --dry-run
 hikitsugi init --both --hooks
 ```
 
-Hooks are available for Claude Code, Codex and Kiro. Other agents keep full memory and automatic file checkpoints without them. Use `--claude`, `--codex` or `--kiro` to choose. Claude Code uses .claude/settings.local.json, and its hooks have been tested with sample events from its documentation, not in a live session. Review .codex/hooks.json in Codex with `/hooks` and trust the generated commands. Kiro CLI V3 uses .kiro/hooks/hikitsugi.json. Restart the client and check the project’s hook permissions. Preserve existing hooks by merging the printed entries. See [Codex hook trust](https://developers.openai.com/codex/hooks/) and [Kiro hook definitions](https://kiro.dev/docs/hooks/).
+Hooks are available for Claude Code, Codex and Kiro. Other agents keep full memory and automatic file checkpoints without them. Use `--claude`, `--codex` or `--kiro` to choose. Claude Code uses .claude/settings.local.json, and its hooks have captured an objective and failing tests in a live session. Passing runs are tested with sample events. Review .codex/hooks.json in Codex with `/hooks` and trust the generated commands. Kiro CLI V3 uses .kiro/hooks/hikitsugi.json. Restart the client and check the project’s hook permissions. Preserve existing hooks by merging the printed entries. See [Codex hook trust](https://developers.openai.com/codex/hooks/) and [Kiro hook definitions](https://kiro.dev/docs/hooks/).
 
 Try “Implement queue retries” and have the agent run `pnpm test`. Open the dashboard or run `hikitsugi status` to check observed activity. The next client can retrieve it through `get_handover`. Codex CLI 0.180.0-alpha.5.1 and Kiro CLI 3.14.0 V3 delivered both hooks in a disposable checkout. Codex supplied output text for `node --test`. Kiro supplied a structured exit code. Confirm the check timestamp advances when the client reports a rerun. See the [live hook report](https://github.com/Rijurajx/hikitsugi/blob/main/docs/live-hooks.md).
 

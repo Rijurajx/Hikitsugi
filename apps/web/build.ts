@@ -165,7 +165,7 @@ page(
   "docs",
   "Documentation",
   `<h1>Documentation</h1>${audience(false)}<div class="start"><p>Start by cloning the source.</p>${command(clone, "Copy clone command")}</div>${contents(
-    `<h2 id="install">Installation</h2>${start}<h2 id="clients">Clients</h2><p>${project.clients} <a href="${project.repository}/blob/main/docs/live-handover.md">Live test results</a></p>${markdown("docs/guide.md")}<h2 id="commands">Commands</h2>${Object.entries(
+    `<h2 id="install">Installation</h2>${start}<h2 id="clients">Clients</h2><p>${project.clients} <a href="${project.repository}/blob/main/docs/live-apps.md">Live test results</a></p>${markdown("docs/guide.md")}<h2 id="commands">Commands</h2>${Object.entries(
       commands,
     )
       .map(([cmd, help]) => `<h3>hikitsugi ${cmd}</h3><p>${escape(help)}</p>`)

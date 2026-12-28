@@ -1,13 +1,36 @@
 {
   "name": "hikitsugi",
-  "private": true,
   "version": "0.1.0",
+  "description": "Switch coding agents without starting over. A local MCP server that hands work, decisions and stale warnings to the next agent.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "coding-agents",
+    "ai-agents",
+    "memory",
+    "handover",
+    "claude-code",
+    "codex",
+    "cursor",
+    "kiro",
+    "opencode"
+  ],
+  "homepage": "https://hikitsugi-mem.vercel.app",
+  "bugs": "https://github.com/Rijurajx/Hikitsugi/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rijurajx/Hikitsugi.git",
+    "directory": "packages/cli"
+  },
+  "license": "MIT",
+  "author": "Riju Raj Datta",
   "type": "module",
   "bin": {
     "hikitsugi": "dist/main.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=24.15.0"
@@ -16,5 +39,8 @@
     "@iqidis/blackboard-mcp": "0.2.4",
     "@modelcontextprotocol/sdk": "1.32.3",
     "zod": "^3.25.76"
+  },
+  "scripts": {
+    "prepublishOnly": "pnpm --workspace-root run cli"
   }
 }

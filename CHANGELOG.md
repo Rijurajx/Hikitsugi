@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Prepare the hikitsugi npm package with a README, license notices and project links.
+
 Stop flagging a new checkpoint for review because it continues an older one whose files have since changed. Changed decisions still raise a warning on every checkpoint built on them.
 
 Set up Claude Code, Cursor, OpenCode, Gemini CLI, GitHub Copilot, Roo Code and Zed alongside Codex and Kiro, or every client with `--all`. Manual setup prints an entry for any other MCP client. Add optional Claude Code hooks for objectives and test results.
