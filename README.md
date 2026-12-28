@@ -44,4 +44,6 @@ continuum start "Deliver background jobs" --next "Test queue retries"
 
 If your session stops, run `continuum status` or ask the next agent to call `get_handover` in the same checkout and branch. Check the last reported step and inspect files changed since the checkpoint. Unsaved buffers and unreported test results remain unknown. The rolling file checkpoint is local to the checkout and branch. Explicit task reports stay in Blackboard.
 
+Setting this up with an agent? Point it at [docs/agents.md](docs/agents.md).
+
 Read [setup and tool examples](docs/guide.md), [privacy](docs/privacy.md), [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), [benchmarks](docs/benchmarks.md), [site maintenance](docs/website.md) and [release checks](docs/release.md). Unreleased. [MIT license](LICENSE).

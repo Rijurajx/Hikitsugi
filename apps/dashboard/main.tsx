@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { AutomaticCheckpoint, Item } from "../../packages/core/index.ts";
-import "../web/style.css";
+import "./style.css";
 type Row = Item & { warning: string };
 type Status = {
   activity?: NonNullable<

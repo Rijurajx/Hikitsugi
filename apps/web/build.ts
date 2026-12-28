@@ -5,8 +5,24 @@ import { project } from "./project.ts";
 import data from "../../fixtures/demo/results.json" with { type: "json" };
 const out = "apps/web/dist";
 fs.mkdirSync(out, { recursive: true });
-for (const name of ["style.css", "client.js", "mark.svg"])
-  fs.copyFileSync("apps/web/" + name, out + "/" + name);
+const fonts = "node_modules/@fontsource-variable/";
+for (const [source, name] of [
+  ["apps/web/style.css", "style.css"],
+  ["apps/web/client.js", "client.js"],
+  ["apps/web/mark.svg", "mark.svg"],
+  ["apps/web/paper.svg", "paper.svg"],
+  ["apps/web/art/sakura-2400.webp", "sakura-2400.webp"],
+  ["apps/web/art/sakura-1200.webp", "sakura-1200.webp"],
+  [
+    fonts + "playfair-display/files/playfair-display-latin-wght-normal.woff2",
+    "playfair.woff2",
+  ],
+  [fonts + "inter/files/inter-latin-wght-normal.woff2", "inter.woff2"],
+  [fonts + "playfair-display/LICENSE", "playfair-license.txt"],
+  [fonts + "inter/LICENSE", "inter-license.txt"],
+  ["docs/agents.md", "agents.md"],
+])
+  fs.copyFileSync(source, out + "/" + name);
 const escape = (s: string) =>
   s
     .replaceAll("&", "&amp;")
@@ -14,17 +30,22 @@ const escape = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const markdown = (file: string) =>
-  marked.parse(fs.readFileSync(file, "utf8"), { async: false });
+  marked
+    .parse(fs.readFileSync(file, "utf8"), { async: false })
+    .replaceAll("<table>", '<div class="table" tabindex="0"><table>')
+    .replaceAll("</table>", "</table></div>");
 const start = markdown("docs/start.md").replaceAll(
   "continuum-checkout-0.1.0.tgz",
   project.package + "-" + project.version + ".tgz",
 );
 const links = {
+  "": "Overview",
   demo: "Demo",
   docs: "Docs",
-  benchmarks: "Benchmarks",
+  "docs/agents": "Agents",
   changelog: "Changelog",
 };
+const routes = [...Object.keys(links), "benchmarks"];
 const states = [
   [
     "Agent A",
@@ -64,40 +85,85 @@ const headline = "Switch coding agents without starting over.";
 const description =
   "Continuum keeps a local record of what you tried, why it failed and what changed since your last session.";
 const domain = project.domain ? new URL(project.domain).origin : "";
+const agentGuide =
+  (domain ||
+    project.repository.replace("github.com", "raw.githubusercontent.com") +
+      "/main/docs") + "/agents.md";
+const agentPrompt = `Read ${agentGuide} and set up Continuum in this project. Show me the preview before you change anything.`;
+const clone = `git clone ${project.repository}.git`;
+const command = (text: string, label: string, wrap = false) =>
+  `<div class="command${wrap ? " wrap" : ""}"><code tabindex="0">${escape(text)}</code><button data-copy aria-label="${label}">Copy</button></div>`;
+const scene =
+  '<img class="scene" src="/sakura-1200.webp" srcset="/sakura-1200.webp 1200w, /sakura-2400.webp 2400w" sizes="(max-width: 900px) 126vw, 68vw" width="2400" height="1840" alt="">';
+const icon = (href: string, label: string, paths: string) =>
+  `<a href="${href}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg></a>`;
+const icons = `<div class="icons">${icon(project.repository, "GitHub", '<path d="M9 19c-4 1.4-4-2.2-6-2.6M15 21.5v-3.6c0-1 .1-1.4-.5-2 2.800-.3 5.500-1.400 5.500-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12 12 0 0 0-6.200 0C6.500 3.200 5.400 3.500 5.400 3.500a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.900c0 4.600 2.700 5.700 5.500 6-.6.6-.6 1.200-.5 2v3.600"/>')}${icon("/docs/", "Docs for people", '<path d="M12 6.500C10 4.800 7 4.500 3 4.500v14c4 0 7 .3 9 2 2-1.700 5-2 9-2v-14c-4 0-7 .3-9 2Zm0 0v14"/>')}${icon("/docs/agents/", "Docs for agents", '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.500 9 3 3-3 3M13 15h4"/>')}${icon("/demo/", "Demo", '<circle cx="12" cy="12" r="9"/><path d="m10 8.500 5.500 3.500-5.500 3.500Z"/>')}</div>`;
+
+// Give every heading an anchor, then list the main ones beside the text.
+function contents(html: string) {
+  const used = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  const entries: string[] = [];
+  const body = html.replace(
+    /<h([23])(?: id="([^"]+)")?>(.*?)<\/h\1>/g,
+    (_, level, given, title) => {
+      const text = title.replace(/<[^>]+>/g, "");
+      const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      let id = given ?? slug.replace(/^-|-$/g, "");
+      while (!given && used.has(id)) id += "-more";
+      used.add(id);
+      if (level === "2") entries.push(`<a href="#${id}">${text}</a>`);
+      return `<h${level} id="${id}">${title}</h${level}>`;
+    },
+  );
+  return `<div class="docs"><nav class="toc" aria-label="On this page">${entries.join("")}</nav><article>${body}</article></div>`;
+}
+
 function page(route: string, title: string, body: string) {
   const dir = route === "404" ? out : out + "/" + route;
+  const home = route === "";
+  const nav = Object.entries(links)
+    .map(
+      ([key, name]) =>
+        `<a href="/${key && key + "/"}"${key === route ? ' aria-current="page"' : ""}>${name}</a>`,
+    )
+    .join("");
+  const wordmark = '<a class="wordmark" href="/">Continuum</a>';
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     dir + (route === "404" ? "/404.html" : "/index.html"),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Continuum</title><meta name="description" content="${description}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${domain}/mark.svg">${domain && route !== "404" ? "" : '<meta name="robots" content="noindex">'}<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body><main><nav><a class="brand" href="/"><img src="/mark.svg" width="36" alt="">Continuum</a><div class="actions">${Object.entries(
-      links,
-    )
-      .map(([key, name]) => `<a href="/${key}/">${name}</a>`)
-      .join(
-        "",
-      )}<button id="theme" aria-label="Change theme">System</button></div></nav><div class="${route ? "guide" : ""}">${body}</div><footer><small>${project.release} · v${project.version}</small><a href="${project.repository}">GitHub</a><a href="/docs/#contribute">Contribute</a><a href="/docs/#security">Security</a><small>${credit}</small></footer></main></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Continuum</title><meta name="description" content="${description}"><meta name="theme-color" content="#f5f0de"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${domain}/sakura-1200.webp">${domain && route !== "404" ? "" : '<meta name="robots" content="noindex">'}<link rel="icon" href="/mark.svg"><link rel="preload" href="/playfair.woff2" as="font" type="font/woff2" crossorigin><link rel="alternate" type="text/markdown" href="/agents.md" title="Instructions for agents"><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body><canvas id="petals" aria-hidden="true"></canvas>${home ? body.replace("<!--top-->", `<header class="top"><h1 class="wordmark">Continuum</h1><nav aria-label="Main">${nav}</nav></header>`) : `<header class="top">${wordmark}<nav aria-label="Main">${nav}</nav></header><main class="reading">${body}</main>`}<footer class="${home ? "" : "painted"}">${home ? "" : scene}<nav aria-label="Footer"><a href="${project.repository}">GitHub</a><a href="/benchmarks/">Benchmarks</a><a href="/docs/#contribute">Contribute</a><a href="/docs/#security">Privacy</a><a href="/llms.txt">llms.txt</a></nav><small>${project.release} · v${project.version} · Built on ${credit}</small><button id="motion">Pause petals</button></footer></body></html>`,
   );
 }
 page(
   "",
   headline,
-  `<div class="hero"><section><small>LOCAL MEMORY / MCP</small><h1>${headline}</h1><p>${description}</p><div class="actions"><a class="button primary" href="/demo/">Try the handover ↗</a><a class="button" href="#start">Get started ↓</a></div></section>${example}</div>
-<div class="benefits"><section><h3>Resume the task</h3><p>Review changed files and, with optional hooks, the latest objective and test outcomes.</p></section><section><h3>Catch stale advice</h3><p>Follow a changed setting back to the decisions that relied on it.</p></section><section><h3>Review locally</h3><p>Inspect evidence offline. You decide when to retire a failed approach.</p></section></div>
-<div class="guide"><h2 id="start">Get started</h2>${start}<h2>Private by default</h2><p>Each checkout keeps its own Blackboard and SQLite files. Connected agents can send retrieved context to their providers.</p><p>${project.clients} <a href="/docs/">Read setup instructions</a></p></div>`,
+  `<section class="hero"><!--top--><div class="intro"><p>${headline} Continuum remembers what you tried, what failed and what changed.</p><div class="actions">${command(clone, "Copy clone command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>Kiro and Codex share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
+<main><section class="band"><h2>Agents stop. The work carries on.</h2><p>Credits run out and sessions crash. The next agent opens the same branch and sees where things stand.</p><div class="columns"><section><h3>Resume the task</h3><p>See changed files, the last goal and the next step. Optional hooks add the latest test results.</p></section><section><h3>Catch stale advice</h3><p>When a setting changes, Continuum follows it back to every decision that relied on it.</p></section><section><h3>Keep it local</h3><p>Memory lives in your checkout. You review the evidence and decide what to retire.</p></section></div></section>
+<section class="band"><h2>Watch a handover</h2><p>One agent hits a failing test. Another picks up the work, and then the facts change.</p>${example}</section>
+<section class="band" id="start"><h2>Start here, or send your agent</h2><p>${project.clients}</p><div class="columns two"><section><h3>For people</h3><p>Clone the source, build it and set up your project in a few commands.</p>${command(clone, "Copy clone command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into Kiro, Codex or another agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
 );
 page(
   "demo",
   "Interactive handover",
-  `<h1>Does the queue still make sense?</h1>${example}<h2>Walkthrough</h2><ol>${states.map((s) => "<li>" + escape(s[2]) + "</li>").join("")}</ol><p>Share the URL at any step. This replay uses recorded test results. <a href="/docs/#install">Install dependencies</a> and reproduce from the workspace root.</p><pre><code>pnpm demo</code></pre>`,
+  `<article><h1>Does the queue still make sense?</h1><p>Step through a handover recorded by the test suite.</p>${example}<h2>Walkthrough</h2><ol>${states.map((s) => "<li>" + escape(s[2]) + "</li>").join("")}</ol><p>Each step has its own link you can share. To reproduce the results, <a href="/docs/#install">install the dependencies</a> and run this from the workspace root.</p><pre><code>pnpm demo</code></pre></article>`,
 );
+const audience = (agents: boolean) =>
+  `<div class="switch" role="navigation" aria-label="Choose documentation"><a href="/docs/"${agents ? "" : ' aria-current="page"'}>For people</a><a href="/docs/agents/"${agents ? ' aria-current="page"' : ""}>For agents</a></div>`;
 page(
   "docs",
   "Documentation",
-  `<h1>Documentation</h1><div class="actions"><a href="#install">Installation</a><a href="#clients">Clients</a><a href="#commands">Commands</a><a href="#security">Privacy</a></div><h2 id="install">Installation</h2>${start}<h2 id="clients">Clients</h2><p>${project.clients} <a href="${project.repository}/blob/main/docs/live-handover.md">Live test results</a></p>${markdown("docs/guide.md")}<h2 id="commands">CLI reference</h2>${Object.entries(
-    commands,
-  )
-    .map(([cmd, help]) => "<h3>continuum " + cmd + "</h3><p>" + help + "</p>")
-    .join("")}${markdown("docs/privacy.md")}${markdown("CONTRIBUTING.md")}`,
+  `<h1>Documentation</h1>${audience(false)}<div class="start"><p>Start by cloning the source.</p>${command(clone, "Copy clone command")}</div>${contents(
+    `<h2 id="install">Installation</h2>${start}<h2 id="clients">Clients</h2><p>${project.clients} <a href="${project.repository}/blob/main/docs/live-handover.md">Live test results</a></p>${markdown("docs/guide.md")}<h2 id="commands">Commands</h2>${Object.entries(
+      commands,
+    )
+      .map(([cmd, help]) => `<h3>continuum ${cmd}</h3><p>${escape(help)}</p>`)
+      .join("")}${markdown("docs/privacy.md")}${markdown("CONTRIBUTING.md")}`,
+  )}`,
+);
+page(
+  "docs/agents",
+  "Instructions for agents",
+  `<h1>Instructions for agents</h1>${audience(true)}<div class="start"><p>Paste this into your agent. It reads the plain Markdown version of this page.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p>Or fetch the file directly.</p>${command("curl -fsSL " + agentGuide, "Copy fetch command", true)}</div>${contents(markdown("docs/agents.md").replace(/<h1>.*?<\/h1>/, ""))}`,
 );
 if (
   data.samples.length !== 3 ||
@@ -113,9 +179,17 @@ if (
 page(
   "benchmarks",
   "Benchmarks",
-  `<h1>Retrieving a handover</h1><p>${escape(data.environment.join(" · "))}</p><table><thead><tr><th>Input</th><th>ms</th><th>Bytes</th><th>Decisions</th><th>Stale flag</th></tr></thead><tbody>${data.samples.map((s) => `<tr><td>${escape(s.method)}</td><td>${s.ms}</td><td>${s.bytes}</td><td>${s.decisions}/2</td><td>${s.stale ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>${markdown("docs/benchmarks.md")}`,
+  `<article><h1>Retrieving a handover</h1><p>${escape(data.environment.join(" · "))}</p><div class="table" tabindex="0"><table><thead><tr><th>Input</th><th>ms</th><th>Bytes</th><th>Decisions</th><th>Stale flag</th></tr></thead><tbody>${data.samples.map((s) => `<tr><td>${escape(s.method)}</td><td>${s.ms}</td><td>${s.bytes}</td><td>${s.decisions}/2</td><td>${s.stale ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table></div>${markdown("docs/benchmarks.md")}</article>`,
 );
-page("changelog", "Changelog", markdown("CHANGELOG.md"));
+page(
+  "changelog",
+  "Changelog",
+  `<article>${markdown("CHANGELOG.md")}</article>`,
+);
+fs.writeFileSync(
+  out + "/llms.txt",
+  `# Continuum\n\n> ${description}\n\n- [Instructions for agents](${agentGuide}): setup, tools and rules\n- [Source and guides](${project.repository})\n`,
+);
 page("404", "Page missing", '<h1>Page missing</h1><a href="/">Return home</a>');
 fs.writeFileSync(
   out + "/robots.txt",
@@ -127,7 +201,7 @@ fs.writeFileSync(
   out + "/sitemap.xml",
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     (domain
-      ? ["", ...Object.keys(links)]
+      ? routes
           .map(
             (key) =>
               "<url><loc>" +

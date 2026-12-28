@@ -14,19 +14,21 @@
     "test": "pnpm demo && node fixtures/hooks.ts && node fixtures/paths.ts && pnpm web && node fixtures/browser.ts"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/playfair-display": "^6.0.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.27",
-    "vite": "^7",
+    "eslint": "^9",
+    "marked": "^17",
+    "playwright": "^1.56",
+    "prettier": "^3",
     "react": "^19",
     "react-dom": "^19",
-    "prettier": "^3",
-    "eslint": "^9",
+    "typescript": "^5.9.3",
     "typescript-eslint": "^8",
-    "playwright": "^1.56",
-    "marked": "^17",
-    "@modelcontextprotocol/sdk": "1.32.3"
+    "vite": "^7"
   }
 }

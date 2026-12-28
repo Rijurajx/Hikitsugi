@@ -1,4 +1,4 @@
-import { run } from "../packages/cli/service.ts";
+import { run, schemas } from "../packages/cli/service.ts";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { spawn, execFileSync } from "node:child_process";
@@ -29,6 +29,15 @@ for (const file of fs.readdirSync("apps/web/dist", {
       target,
     );
 }
+const agentGuide = fs.readFileSync("apps/web/dist/agents.md", "utf8");
+for (const [name, schema] of Object.entries(schemas)) {
+  const row = agentGuide.split("\n").find((r) => r.startsWith("| `" + name));
+  assert(row, name + " is missing from docs/agents.md");
+  for (const [field, type] of Object.entries(schema.shape))
+    if (!type.safeParse(undefined).success)
+      assert(row.includes("`" + field + "`"), name + "." + field);
+}
+assert(fs.readFileSync("apps/web/dist/llms.txt", "utf8").includes("agents.md"));
 try {
   const browser = await chromium.launch(
     process.env.CI ? {} : { channel: "chrome" },
@@ -44,6 +53,7 @@ try {
         for (const route of [
           "",
           "docs/",
+          "docs/agents/",
           "demo/",
           "benchmarks/",
           "changelog/",
@@ -94,6 +104,28 @@ try {
         }
       }
     }
+    // Petals animate, pause on request and stay out of reduced motion.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(root);
+    const painted = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>("#petals")!;
+        const { width, height } = canvas;
+        const pixels = canvas
+          .getContext("2d")!
+          .getImageData(0, 0, width, height).data;
+        return pixels.reduce((sum, value) => sum + value, 0);
+      });
+    await page.waitForTimeout(500);
+    const first = await painted();
+    await page.waitForTimeout(300);
+    assert(first > 0 && first !== (await painted()));
+    await page.getByRole("button", { name: "Pause petals" }).click();
+    assert.equal(await painted(), 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    assert(!(await page.locator("#petals").isVisible()));
+    await page.goto(url);
     const previous = process.cwd();
     process.chdir(cwd);
     const summary = "<script>alert(1)</script> Check retries";
