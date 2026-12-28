@@ -1,6 +1,6 @@
 {
   "name": "hikitsugi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Switch coding agents without starting over. A local MCP server that hands work, decisions and stale warnings to the next agent.",
   "keywords": [
     "mcp",

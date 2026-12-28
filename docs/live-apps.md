@@ -12,6 +12,16 @@ Claude Code's checkpoint said the delay also had to be used inside the retry loo
 
 The files, tests and stored records were inspected after each step, separately from what the agents reported.
 
+## Recovery with nothing saved
+
+The same task was repeated with Claude Code told to stop after the retry test and save nothing. No checkpoint or record existed when the session was closed. Hooks and the automatic file checkpoint held the objective, the changed file and the failing test.
+
+Kiro was given the same single line. It reported that there were no saved tasks but that queue.js was modified and `node --test` was failing. It then added the delay and used it in the retry loop. All three tests passed when run separately afterwards.
+
+Kiro did not save a checkpoint, and no passing test was recorded. The shared AGENTS.md was changed to ask for a checkpoint before finishing and for tests to run as a separate command.
+
+The run was then repeated from the same starting point with the new instructions. Again nothing was saved when Claude Code's session was closed, which was confirmed from the stored records. Kiro finished the delay, ran `node --test` by itself before and after, and saved a checkpoint naming the original objective. Status showed “Passed after failure · exit 0” with no warnings.
+
 ## Hooks
 
 Claude Code's hooks captured the objective and both failing runs with exit code 1. The Kiro app's hook captured the passing run, and status showed “Passed after failure · exit 0”. A passing run through Claude Code's hooks has not been seen live.
@@ -20,4 +30,4 @@ Claude Code's hooks captured the objective and both failing runs with exit code 
 
 Kiro's new checkpoint was flagged for review as soon as it was saved, because it linked to Claude Code's checkpoint, whose file had since changed. That was a false warning. It is fixed, fixtures/handover.ts repeats the sequence, and the original records now show the new checkpoint as active.
 
-This was one run of one task. It does not measure how often a handover succeeds.
+These were three runs of one small task. They do not measure how often a handover succeeds.

@@ -1,6 +1,6 @@
 # Release checklist
 
-- Preserve the repository’s MIT license. Confirm the security contact and domain. Version 0.1.0 was published from the rijuraj account on 28 December 2026.
+- Preserve the repository’s MIT license. Confirm the security contact and domain. Version 0.1.0 was published from the rijuraj account on 28 December 2026. Later versions are listed in CHANGELOG.md.
 - Run pnpm install --frozen-lockfile, pnpm check, pnpm test, pnpm build and node fixtures/pack.ts from a clean checkout. Inspect tar contents and verify the CLI outside the monorepo.
 - Require independent upstream recovery with no SQLite index and a changed evidence warning. Review raw benchmark samples and check public files for private data.
 - Repeat [the verified CLI workflow](live-handover.md) for client upgrades and test IDE integrations separately. Check Linux and Windows separately. Verify rollback on a preview.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+Tell agents in the shared AGENTS.md to save a checkpoint before they finish and to run tests as a separate command. A live recovery finished its task but left neither on record. With the new instructions, a repeat of the same recovery left both.
+
 ## 0.1.0
 
 First release on npm, 28 December 2026.

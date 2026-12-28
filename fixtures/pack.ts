@@ -53,6 +53,8 @@ const server = JSON.parse(read(kiro)).mcpServers.hikitsugi;
 assert.equal(server.args.at(-1), process.cwd());
 assert(read(codex).includes("args = " + JSON.stringify(server.args)));
 assert(read("AGENTS.md").includes("get_handover"));
+assert.match(read("AGENTS.md"), /save a checkpoint before you finish or stop/);
+assert.match(read("AGENTS.md"), /Run tests as a separate command/);
 assert.equal(
   exec("git", "check-ignore", codex, kiro).trim(),
   codex + "\n" + kiro,

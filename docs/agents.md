@@ -26,7 +26,8 @@ Swap `--claude` for the agents the user works with. The options are `--claude`, 
 2. Read `automatic.files` and `recovery.files`. They list edits nobody reported. If `partial` is true, run `git status` too, because some files were left out.
 3. Check every entry in `warnings` before relying on that record. Rerun checks marked `stale`.
 4. Record decisions and failed approaches with `record_memory` as they happen. Attach evidence, and link the records they depend on.
-5. Call `save_checkpoint` after each meaningful change or test, and before you stop. When you continue a task, link the checkpoint you started from.
+5. Call `save_checkpoint` after each meaningful change or test, and before you stop, even if the task is complete. When you continue a task, link the checkpoint you started from.
+6. Run tests as a separate command, such as `node --test` on its own. Results from commands joined with edits, pipes or other steps are not recorded.
 
 ## Tools
 
