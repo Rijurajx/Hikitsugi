@@ -1,12 +1,26 @@
 # Hikitsugi
 
-Hikitsugi (引き継ぎ) is Japanese for handing work over to the next person.
+**Switch coding agents without starting over.**
 
-Switch between Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot, Kiro, Roo Code, Zed or any other MCP client in the same checkout. Recover the last checkpoint and see which advice needs a retest.
+Your agent hits its usage limit halfway through a task. You open another one, and it knows nothing. You explain the goal again, it repeats the approach that already failed, and it trusts notes that stopped being true an hour ago.
 
-Built on [Stateful Swarms](https://github.com/dl1683/irys-stateful-swarms/tree/master/packages/blackboard-mcp) using its MIT-licensed local @iqidis/blackboard-mcp 0.2.4. Independent project. No model account required.
+Hikitsugi (引き継ぎ, Japanese for handing work over) is a small local MCP server that fixes this. It keeps the goal, the changed files, the test results and the decisions in your checkout, so you can open the next agent and say
 
-In a [live handover from Claude Code to the Kiro app](docs/live-apps.md), Kiro finished a half-done task from one line of instruction, including when Claude Code had saved nothing. The [live Kiro CLI to Codex CLI test](docs/live-handover.md) recovered three linked records with an empty SQLite index. Enabling the worker flagged all three for review. The live test requires authenticated clients.
+```text
+Use Hikitsugi to continue where we left off.
+```
+
+[Website](https://hikitsugi-mem.vercel.app) · [npm](https://www.npmjs.com/package/hikitsugi) · [Guide](docs/guide.md) · [Instructions for agents](docs/agents.md)
+
+## It works even when the first agent saved nothing
+
+We stopped Claude Code halfway through a task, before it saved anything, and gave the Kiro app that one line. Kiro found the goal, the changed file and the failing test, finished the work and ran the tests. Hikitsugi then showed
+
+```text
+node --test   Passed after failure · exit 0
+```
+
+The test failed in one app and passed in another. The [live report](docs/live-apps.md) covers every run, including the problems we found and fixed. These were three runs of one small task, so they show that it works, not how often.
 
 ## Install
 
@@ -14,38 +28,61 @@ You need Git and Node 24.15.0 or later.
 
 ```sh
 npm install --global hikitsugi
-hikitsugi init
-hikitsugi open --no-browser
 ```
 
-Run the final two commands in your target Git project. Name your agents when asked, such as `claude,cursor`, and add `+` for shared instructions. Press Enter for an entry that works in [any other MCP client](docs/guide.md#supported-agents). Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Hikitsugi to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
+Then, inside your Git project, name the agents you use.
 
-## Try the two-session demo
+```sh
+hikitsugi init --claude --kiro --hooks --instructions
+```
 
-From the source checkout with Node 24.15.0 and pnpm 11.25.0 installed, run
+Restart your agents and work as usual. Add `--dry-run` to preview. Existing files are never overwritten. You get a snippet to merge instead.
+
+It sets up Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Kiro, OpenCode, Roo Code and Zed. For any other MCP client, `hikitsugi init --manual` prints an entry to paste. Full handovers have been tested live with Claude Code, Kiro and Codex CLI. The rest are covered by automated tests, [listed in the guide](docs/guide.md#supported-agents).
+
+## What it does
+
+- **Captures work automatically.** Saved file changes are recorded every five seconds while an agent is connected, and a later read catches up after a crash.
+- **Remembers goals and test results.** Optional hooks for Claude Code, Codex and Kiro record the objective and each recognized test run. Without hooks, agents still get file changes and anything they save themselves.
+- **Warns about outdated advice.** A decision can point at the exact setting it relied on. When that setting changes, Hikitsugi flags the decision and everything built on it, and leaves unrelated notes alone.
+- **Stays on your machine.** Memory lives in a private folder that Git ignores. There is no account, no telemetry and no API key. Agents you connect can read it and may send it to their own model provider. Read about [privacy](docs/privacy.md).
+
+Run `hikitsugi status` to see where a task stands, or `hikitsugi open` for a local dashboard.
+
+## Why now
+
+Most engineers no longer use a single AI tool. In a [Pragmatic Engineer survey](https://newsletter.pragmaticengineer.com/p/ai-tooling-2026) of over 900 subscribers in early 2026, 70% used two to four at once and another 15% used five or more. [JetBrains](https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/) found 90% of professional developers using coding agents at work at least weekly by mid-2026. Usage limits, outages and different strengths all push people to switch, and each agent keeps its memory to itself.
+
+## How it compares
+
+| Approach                                                               | What the next agent gets                        | When the code changes later                     |
+| ---------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| Handover notes you write                                               | Whatever you remembered to write                | Nothing tells you the note is wrong             |
+| Conversation converters such as `continues` and `casr`                 | The earlier conversation                        | The conversation stays as it was                |
+| [Blackboard MCP](https://www.npmjs.com/package/@iqidis/blackboard-mcp) | Findings the agent chose to record              | Entries change when an agent updates them       |
+| **Hikitsugi**                                                          | Goal, changed files, test results and decisions | Affected decisions are flagged, with the reason |
+
+Hikitsugi builds on Blackboard MCP from [Stateful Swarms](https://github.com/dl1683/irys-stateful-swarms), which stores the shared records. Hikitsugi adds automatic capture, links from decisions to your code, and setup for each agent. If you want the full conversation carried across, a converter is the better choice.
+
+## Try the offline demo
+
+This needs no agent account. From a checkout with pnpm 11.25.0, run
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm demo
-pnpm dev
 ```
 
-Open the printed website URL and choose Demo. The test starts separate MCP clients, checks upstream storage independently, discards the SQLite index, restores from Blackboard and verifies review after restart. See [demo script](docs/demo.md) and [raw results](fixtures/demo/results.json).
+It starts separate MCP clients, discards the local index, recovers everything from Blackboard and checks that a changed setting raises the right warnings. See the [raw results](fixtures/demo/results.json).
 
-## Capture objectives and test results
+## Limits
 
-Claude Code, Codex and Kiro support optional hooks. Opt in with, for example, `hikitsugi init --claude --hooks` in a trusted project. Review the commands in each client. Codex requires hook trust through `/hooks`. On supported events, `hikitsugi status` shows the latest task objective, test failures, passing reruns and suggested next checks. Read the [hook setup and limitations](docs/guide.md#optional-objective-and-test-capture) and [live verification report](docs/live-hooks.md) before enabling prompt capture.
+- One computer and one checkout. Memory does not sync between machines or worktrees.
+- It sees saved files and simple test commands such as `node --test`. Unsaved edits and combined shell commands are missed.
+- Agents decide whether to follow the shared instructions, so review what they save.
 
-## Protect work before credits run out
+## Learn more
 
-Hikitsugi automatically records saved file changes every five seconds while its MCP server or dashboard is open. A status or handover read catches up after sudden shutdowns. To include your objective and next step, optionally start a task before editing.
+[Architecture](docs/ARCHITECTURE.md) · [Live CLI test](docs/live-handover.md) · [Live hook test](docs/live-hooks.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Video script](docs/demo.md) · [Site](docs/website.md) · [Releases](docs/release.md)
 
-```sh
-hikitsugi start "Deliver background jobs" --next "Test queue retries"
-```
-
-If your session stops, run `hikitsugi status` or ask the next agent to call `get_handover` in the same checkout and branch. Check the last reported step and inspect files changed since the checkpoint. Unsaved buffers and unreported test results remain unknown. The rolling file checkpoint is local to the checkout and branch. Explicit task reports stay in Blackboard.
-
-Setting this up with an agent? Point it at [docs/agents.md](docs/agents.md).
-
-Read [setup and tool examples](docs/guide.md), [privacy](docs/privacy.md), [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), [benchmarks](docs/benchmarks.md), [site maintenance](docs/website.md) and [release checks](docs/release.md). [MIT license](LICENSE).
+Independent project. [MIT license](LICENSE).
