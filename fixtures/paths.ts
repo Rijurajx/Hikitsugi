@@ -140,7 +140,57 @@ try {
   assert.equal(handover.branch, "refs/heads/" + branch);
   assert(handover.changes.some((line) => line.endsWith(deep)));
   assert.equal(handover.records[0]?.summary, "Panel layout");
-  console.log("Path capture, partial reporting and path redaction passed");
+
+  // A recorded pass goes stale when any changed file is edited, even one the
+  // checkpoint leaves out by name, size or count.
+  for (let i = 10; i < 41; i++) write("bulk/" + i + ".ts");
+  fs.appendFileSync("large.txt", "x");
+  const stale = async () => {
+    const status = await run("status");
+    assert("activity" in status && status.activity);
+    return status.activity.checks[0].stale;
+  };
+  const edits: [string, () => void][] = [
+    ["sensitive name, same size", () => write(".env", "SYNTHETIC")],
+    ["over the size limit", () => fs.appendFileSync("large.txt", "x")],
+    ["over the file limit", () => write("bulk/40.ts", "edited")],
+    ["new skipped file", () => write("api-token.json")],
+    ["deleted skipped file", () => fs.rmSync("api-token.json")],
+  ];
+  const missed: string[] = [];
+  for (const [name, edit] of edits) {
+    await run("hook", {
+      client: "codex",
+      command: "node --test",
+      code: 0,
+      scope: "fixture",
+    });
+    assert.equal(await stale(), false, name);
+    edit();
+    if (!(await stale())) missed.push(name);
+  }
+  assert.deepEqual(missed, []);
+  write("api-token.json", "PLANTED_VALUE");
+  await run("save_checkpoint", {
+    task: "Private names",
+    progress: "Skipped files present",
+    next_step: "Inspect storage",
+    idempotency_key: "private",
+  });
+  for (const file of fs.readdirSync(".continuum", {
+    recursive: true,
+    encoding: "utf8",
+  })) {
+    const target = path.join(".continuum", file);
+    if (fs.statSync(target).isFile())
+      assert(
+        !/api-token|large\.txt|\.env|PLANTED_VALUE/.test(
+          fs.readFileSync(target, "latin1"),
+        ),
+        file,
+      );
+  }
+  console.log("Path capture, partial reporting and stale checks passed");
 } finally {
   process.chdir(root);
   fs.rmSync(cwd, { recursive: true, force: true });

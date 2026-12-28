@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Mark earlier check results for rerun when a file that checkpoints skip is edited, added or deleted.
+
 Capture deep paths, bracketed routes and names such as tokenizer.ts in checkpoints. Mark a comparison partial whenever a changed file is skipped. Show long branch names instead of redacting them.
 
 Support complete Node test summaries when clients omit the exit code. Incomplete or ambiguous results remain unknown.

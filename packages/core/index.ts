@@ -78,9 +78,17 @@ type FileChange = "created" | "modified" | "deleted";
 type Baseline = { files: (Ref & { change?: FileChange })[]; partial: boolean };
 
 // Compare working files against the checkpoint's commit, even after new commits.
-export function snapshot(commit: string): Baseline {
+// Omissions set partial. Their names go only to the optional callback.
+export function snapshot(
+  commit: string,
+  onSkip?: (file: string) => void,
+): Baseline {
   const files: Baseline["files"] = [];
   let partial = false;
+  const skip = (file: string) => {
+    partial = true;
+    onSkip?.(file);
+  };
   try {
     if (commit && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit))
       throw Error("Invalid base");
@@ -115,22 +123,22 @@ export function snapshot(commit: string): Baseline {
       if (file) paths.set(file, paths.has(file) ? "modified" : "created");
     let candidates = 0;
     for (const [file, change] of paths) {
-      // Report omissions without storing the names of excluded files.
-      if (file.length > 180 || !eligiblePath(file)) {
-        partial = true;
+      if (
+        file.length > 180 ||
+        !eligiblePath(file) ||
+        files.length >= 30 ||
+        ++candidates > 100
+      ) {
+        skip(file);
         continue;
-      }
-      if (files.length >= 30 || ++candidates > 100) {
-        partial = true;
-        break;
       }
       try {
         const ref = inspect({ path: file });
         if (ref.fingerprint || !fs.lstatSync(file, { throwIfNoEntry: false }))
           files.push({ ...ref, change: ref.fingerprint ? change : "deleted" });
-        else partial = true;
+        else skip(file);
       } catch {
-        partial = true;
+        skip(file);
       }
     }
   } catch {
@@ -149,6 +157,16 @@ function changedPaths(old: Baseline | undefined, current: Baseline) {
   );
 }
 
+// Size and modification time reveal another edit without reading the file.
+function fileStamp(file: string) {
+  try {
+    const stat = fs.lstatSync(file, { bigint: true });
+    return [file, String(stat.size), String(stat.mtimeNs)];
+  } catch {
+    return [file];
+  }
+}
+
 export type AutomaticCheckpoint = {
   savedAt: string;
   commit: string;
@@ -164,13 +182,24 @@ export type AutomaticCheckpoint = {
 export function autosave(db: DatabaseSync, ctx: ReturnType<typeof context>) {
   const previous = db.prepare("SELECT body FROM autosave WHERE id=1").get();
   const last:
-    | { commit: string; baseline: Baseline; checkpoint?: AutomaticCheckpoint }
+    | {
+        commit: string;
+        baseline: Baseline;
+        skipped?: string;
+        checkpoint?: AutomaticCheckpoint;
+      }
     | undefined = previous && JSON.parse(String(previous.body));
-  const baseline = snapshot(ctx.commit);
+  const omitted: string[] = [];
+  const baseline = snapshot(ctx.commit, (file) => omitted.push(file));
+  // Keep one combined digest, never the names or contents of skipped files.
+  const skipped = omitted.length
+    ? hash(JSON.stringify(omitted.sort().map(fileStamp)))
+    : undefined;
   const moved = last && last.commit !== ctx.commit;
   if (
     last &&
     !moved &&
+    last.skipped === skipped &&
     JSON.stringify(last.baseline) === JSON.stringify(baseline)
   )
     return last.checkpoint;
@@ -214,7 +243,7 @@ export function autosave(db: DatabaseSync, ctx: ReturnType<typeof context>) {
   if (live.branch !== ctx.branch || live.commit !== ctx.commit)
     throw Error("Checkout changed during automatic checkpoint. Retry.");
   db.prepare("INSERT OR REPLACE INTO autosave(id,body) VALUES(1,?)").run(
-    JSON.stringify({ commit: ctx.commit, baseline, checkpoint }),
+    JSON.stringify({ commit: ctx.commit, baseline, skipped, checkpoint }),
   );
   return checkpoint;
 }
