@@ -1,0 +1,8 @@
+- [x] Verify upstream package, schemas and recovery gate
+- [x] Implement local init, status, export, uninstall and protected dashboard
+- [x] Exercise branch scope, warning paths, search and review over stdio
+- [x] Build the static replay, public docs and benchmark pages
+- [x] Verify tarball installation and Chrome layouts
+- [x] Live Kiro CLI to Codex CLI handover
+- [ ] IDE clients and additional platforms
+- [ ] Owner release decisions

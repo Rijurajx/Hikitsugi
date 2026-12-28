@@ -1,0 +1,15 @@
+# Architecture
+
+Node 24.15.0 supplies [SQLite](https://nodejs.org/docs/latest-v24.x/api/sqlite.html) and native TypeScript stripping for fixture and build scripts. esbuild bundles the CLI and core. Vite packages React locally. Marked renders reviewed Markdown only. Playwright drives verification. The official [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) handles stdio. Zod validates arguments.
+
+## Consistency
+
+Hash the symbolic ref or detached commit under a private checkout directory. The CLI serializes requests within the process. SQLite WAL, foreign keys and BEGIN IMMEDIATE with five seconds of contention tolerance serialize cooperating processes. Version 1 builds records and reviews on first access. Cache records from an independent upstream process per operation to avoid stale server caches. Read bb_list, create once with bb_create and read bb_get_state. Append JSON observations with bb_add_entries and verify by readback. Stable IDs derive from caller keys. A retry after an upstream write can rebuild the index. Storage fails closed if upstream is unavailable. Limit 500 entries per branch.
+
+Blackboard is authoritative for reports. SQLite holds evidence copies, local review events and an FTS5 index rebuilt on search with a substring fallback. Loss of SQLite loses reviews, including hidden records and confirmations. Hiding is local. Full erasure requires confirmed uninstall. Back up both together.
+
+## Applicability
+
+Links go from advice to prerequisites. A breadth-first walk checks each reachable ID once, limiting paths to 16 records. Missing, changed, conflicting or inactive prerequisites require review. conflicts_with is explicit. No inference over prose. Recompute fingerprints from checked-out bytes, including staged content present on disk. A staged version subsequently replaced in the working tree is not evaluated separately. Whole-file hashes are deliberately conservative. Confirmation refreshes a baseline, while independent dependent claims still require their prerequisites.
+
+Scope precedes ranking. Task match, file overlap, active state and evidence presence increase priority. Newer board entries win ties. Budget counts serialized characters divided by four approximately. Critical warnings and IDs are retained even over budget. The dashboard uses a loopback bearer capability and React text rendering. Static generation reads only listed public inputs.

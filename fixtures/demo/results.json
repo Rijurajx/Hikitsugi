@@ -1,0 +1,77 @@
+{
+  "handover": {
+    "goal": "Deliver background jobs",
+    "progress": "Queue selected after worker test failed",
+    "next": "Test queue retries",
+    "records": [
+      {
+        "id": "16d34b5e7bcb341ee6cb",
+        "summary": "Worker test failed with worker disabled",
+        "evidence": [
+          {
+            "path": "config.json",
+            "key": "worker",
+            "fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+          }
+        ],
+        "links": [],
+        "state": "active"
+      },
+      {
+        "id": "47320987f9a49d5b0011",
+        "summary": "Queue selected after worker test failed",
+        "evidence": [],
+        "links": ["00b109cf1123a591253c"],
+        "state": "active"
+      },
+      {
+        "id": "98f38f12db221a8cf8ca",
+        "summary": "Keep JSON logs",
+        "evidence": [],
+        "links": [],
+        "state": "active"
+      },
+      {
+        "id": "00b109cf1123a591253c",
+        "summary": "Use a queue for background jobs",
+        "evidence": [],
+        "links": ["16d34b5e7bcb341ee6cb"],
+        "state": "active"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "method": "repository",
+      "ms": 0.03,
+      "bytes": 25,
+      "decisions": 0,
+      "stale": false
+    },
+    {
+      "method": "summary",
+      "ms": 0.01,
+      "bytes": 184,
+      "decisions": 1,
+      "stale": false
+    },
+    {
+      "method": "continuum",
+      "ms": 120.77,
+      "bytes": 2372,
+      "decisions": 2,
+      "stale": true
+    }
+  ],
+  "environment": ["darwin", "arm64", "Apple M5", "v24.15.0"],
+  "before": [
+    "Worker test failed with worker disabled",
+    "Queue selected after worker test failed",
+    "Keep JSON logs",
+    "Use a queue for background jobs"
+  ],
+  "goal": "Deliver background jobs",
+  "next": "Test queue retries",
+  "path": "00b109cf1123a591253c → 16d34b5e7bcb341ee6cb → config.json#worker changed. Retest before relying on this.",
+  "review": "Worker test passed with worker enabled"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "@continuum/web",
+  "private": true,
+  "type": "module"
+}

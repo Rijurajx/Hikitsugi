@@ -1,0 +1,5 @@
+{
+  "name": "@continuum/dashboard",
+  "private": true,
+  "type": "module"
+}

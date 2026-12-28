@@ -1,0 +1,266 @@
+import fs from "node:fs";
+import { format } from "prettier";
+import os from "node:os";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import {
+  context,
+  evaluate,
+  git,
+  inspect,
+  clean,
+} from "../../packages/core/index.ts";
+import { run } from "../../packages/cli/service.ts";
+import { createRequire } from "node:module";
+const root = process.cwd();
+const cli = path.resolve("packages/cli/dist/main.js");
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "continuum-"));
+process.chdir(cwd);
+process.env.HOME = cwd;
+git("init", "-b", "main");
+const config = (worker: boolean, port = 80) =>
+  fs.writeFileSync("config.json", JSON.stringify({ worker, port }));
+config(false);
+fs.writeFileSync(
+  "worker.cjs",
+  "require('node:assert')(require('./config.json').worker, 'Worker disabled')",
+);
+git("add", ".");
+git(
+  "-c",
+  "user.name=Demo",
+  "-c",
+  "user.email=demo@example.org",
+  "commit",
+  "-m",
+  "fixture",
+);
+const command = (...args: string[]) =>
+  execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+command("init");
+async function session(file = cli, dir = cwd) {
+  const client = new Client({ name: "fixture", version: "1" });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: file === cli ? [cli, "mcp"] : [file],
+      cwd: dir,
+      env: {
+        HOME: cwd,
+        BLACKBOARD_MCP_OUTPUT: "json",
+        CLAUDE_PROJECT_DIR: dir,
+      },
+    }),
+  );
+  const tools = await client.listTools();
+  assert(tools.tools.length >= 6);
+  if (file === cli) {
+    assert.equal(
+      tools.tools.find((tool) => tool.name === "get_handover")?.annotations
+        ?.readOnlyHint,
+      true,
+    );
+    assert.equal(
+      tools.tools.find((tool) => tool.name === "save_checkpoint")?.annotations
+        ?.readOnlyHint,
+      false,
+    );
+  }
+  return {
+    close: () => client.close(),
+    async call(name: string, args: Record<string, unknown> = {}) {
+      const response = await client.callTool({ name, arguments: args });
+      const result = (response.content as { text: string }[])[0].text;
+      assert(!response.isError, result);
+      return JSON.parse(result);
+    },
+  };
+}
+const test = () => spawnSync(process.execPath, ["worker.cjs"]).status;
+assert.equal(test(), 1);
+const a = await session();
+const evidence = [{ path: "config.json", key: "worker" }];
+const failure = {
+  kind: "failure",
+  summary: "Worker test failed with worker disabled",
+  evidence,
+  idempotency_key: "failure",
+};
+const failed = await a.call("record_memory", failure);
+assert((await a.call("record_memory", failure)).duplicate);
+const queue = await a.call("record_memory", {
+  kind: "decision",
+  summary: "Use a queue for background jobs",
+  links: [failed.id],
+  idempotency_key: "queue",
+});
+await a.call("record_memory", {
+  kind: "decision",
+  summary: "Keep JSON logs",
+  idempotency_key: "logs",
+});
+const checkpoint = {
+  task: "Deliver background jobs",
+  progress: "Queue selected after worker test failed",
+  next_step: "Test queue retries",
+  links: [queue.id],
+  idempotency_key: "checkpoint",
+};
+await a.call("save_checkpoint", checkpoint);
+const dir = context().dir;
+const direct = await session(
+  createRequire(cli).resolve("@iqidis/blackboard-mcp"),
+  dir,
+);
+const { blackboards } = await direct.call("bb_list");
+const { entries } = await direct.call("bb_get_state", {
+  blackboard_id: blackboards[0].blackboard_id,
+});
+assert.equal(JSON.parse(entries.at(-1).content).summary, checkpoint.progress);
+await direct.close();
+await a.close();
+fs.unlinkSync(path.join(dir, "index.sqlite"));
+const b = await session();
+assert.equal(
+  (await b.call("search_memory", { query: "worker" })).records.length,
+  2,
+);
+assert.equal(
+  (await b.call("explain_memory", { id: failed.id })).record.kind,
+  "failure",
+);
+const before = await b.call("get_handover");
+assert.equal(before.goal, checkpoint.task);
+assert.equal(before.records.length, 4);
+config(false, 81);
+assert.equal((await b.call("get_handover")).warnings.length, 0);
+config(true, 81);
+git("add", "config.json");
+const samples = [];
+for (const [method, get] of Object.entries({
+  repository: () => fs.readFileSync("config.json", "utf8"),
+  summary: () => JSON.stringify(checkpoint),
+  continuum: async () => JSON.stringify(await b.call("get_handover")),
+})) {
+  const start = performance.now();
+  const body = await get();
+  samples.push({
+    method,
+    ms: +(performance.now() - start).toFixed(2),
+    bytes: Buffer.byteLength(body),
+    decisions: ["queue", "json logs"].filter((k) =>
+      body.toLowerCase().includes(k),
+    ).length,
+    stale: body.includes("worker changed"),
+  });
+}
+const after = await b.call("get_handover");
+assert.equal(after.warnings.length, 3);
+assert.equal(
+  after.records.find((r: { summary: string }) => r.summary === "Keep JSON logs")
+    .state,
+  "active",
+);
+assert.equal(test(), 0);
+await run("review", {
+  id: failed.id,
+  action: "invalidated",
+  reason: "Worker test passed with worker enabled",
+});
+await b.close();
+const restart = JSON.parse(command("status", "--json"));
+assert.equal(restart.timeline[0].state, "invalidated");
+assert.equal(
+  evaluate([{ ...restart.timeline[1], state: "active", links: [queue.id] }])[0]
+    .state,
+  "active",
+);
+git("switch", "-c", "other");
+assert.equal(JSON.parse(command("status", "--json")).timeline.length, 0);
+git("switch", "main");
+fs.unlinkSync("config.json");
+assert(evaluate(before.records).some((r) => r.warning.includes("unavailable")));
+fs.writeFileSync(".gitignore", "ignored.txt");
+fs.writeFileSync("ignored.txt", "private");
+fs.symlinkSync("worker.cjs", "link");
+assert.throws(() => inspect({ path: "ignored.txt" }));
+assert.throws(() => inspect({ path: "../worker.cjs" }));
+assert(!inspect({ path: "link" }).fingerprint);
+assert.equal(clean("password=PLANTED_SECRET"), "[redacted]");
+assert.equal(clean("user@example.org"), "[redacted]");
+const secret = {
+  kind: "preference",
+  summary: "token=PLANTED_SECRET",
+  idempotency_key: "secret",
+};
+await run("record_memory", secret);
+assert(!command("export").includes("PLANTED_SECRET"));
+const conflict = await run("record_memory", {
+  kind: "decision",
+  summary: "Avoid queue",
+  conflicts_with: [queue.id],
+  idempotency_key: "counter",
+});
+assert("id" in conflict);
+assert(command("status").includes("Conflicting report"));
+const backup = path.join(cwd, "backup");
+fs.cpSync(dir, backup, { recursive: true });
+await run("review", {
+  id: conflict.id,
+  action: "archived",
+  reason: "withdrawn",
+});
+fs.rmSync(dir, { recursive: true });
+fs.cpSync(backup, dir, { recursive: true });
+assert(command("status").includes("Conflicting report"));
+const writers = await Promise.all([session(), session()]);
+try {
+  await Promise.all(
+    writers.map((client, i) =>
+      client.call("record_memory", {
+        kind: "task",
+        summary: "Concurrent " + i,
+        idempotency_key: "parallel" + i,
+      }),
+    ),
+  );
+  assert.equal(
+    (await writers[0].call("search_memory", { query: "Concurrent" })).records
+      .length,
+    2,
+  );
+} finally {
+  await Promise.all(writers.map((client) => client.close()));
+}
+const handover = {
+  goal: before.goal,
+  progress: before.progress,
+  next: before.next,
+  records: before.records.map((row: (typeof restart.timeline)[number]) => ({
+    id: row.id,
+    summary: row.summary,
+    evidence: row.evidence,
+    links: row.links,
+    state: row.state,
+  })),
+};
+const output = {
+  handover,
+  samples,
+  environment: [os.platform(), os.arch(), os.cpus()[0].model, process.version],
+  before: before.records.map((r: { summary: string }) => r.summary),
+  goal: before.goal,
+  next: before.next,
+  path: after.warnings.find((w: string) => w.startsWith(queue.id)),
+  review: restart.timeline[0].reason,
+};
+console.log(output.samples);
+fs.writeFileSync(
+  path.join(root, "fixtures/demo/results.json"),
+  await format(JSON.stringify(output), { parser: "json" }),
+);
+process.chdir(root);
+fs.rmSync(cwd, { recursive: true, force: true });

@@ -1,0 +1,139 @@
+import { run } from "../packages/cli/service.ts";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { spawn, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import os from "node:os";
+import path from "node:path";
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "continuum-ui-"));
+const cli = path.resolve("packages/cli/dist/main.js");
+const options = { cwd, env: { ...process.env, HOME: cwd } };
+execFileSync("git", ["init", "-b", "main"], options);
+execFileSync(process.execPath, [cli, "init", "--manual"], options);
+const child = spawn(process.execPath, [cli, "open", "--no-browser"], options);
+const url = String((await once(child.stdout, "data"))[0]).trim();
+const web = await preview({ root: "apps/web", preview: { host: "127.0.0.1" } });
+const root = web.resolvedUrls!.local[0];
+for (const file of fs.readdirSync("apps/web/dist", {
+  recursive: true,
+  encoding: "utf8",
+})) {
+  const target = path.join("apps/web/dist", file);
+  if (fs.statSync(target).isFile())
+    assert(
+      !/PLANTED_SECRET|\/Users\/|node:sqlite|docs\/HANDOFF|127\.0\.0\.1|localhost|\.blackboard\//.test(
+        fs.readFileSync(target, "utf8"),
+      ),
+      target,
+    );
+}
+try {
+  const browser = await chromium.launch(
+    process.env.CI ? {} : { channel: "chrome" },
+  );
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    for (const width of [375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        for (const route of [
+          "",
+          "docs/",
+          "demo/",
+          "benchmarks/",
+          "changelog/",
+          url,
+        ]) {
+          await page.goto(route === url ? url : root + route);
+          if (route === url)
+            await page
+              .getByText("No checkpoint yet")
+              .waitFor({ timeout: 5000 });
+          assert(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            route + width,
+          );
+          if (!route && colorScheme === "light")
+            await page.screenshot({
+              path: path.join(os.tmpdir(), "continuum-" + width + ".png"),
+            });
+          if (route === "demo/") {
+            await page.locator("[data-step] button").first().focus();
+            for (let i = 1; i <= 5; i++) {
+              await page.keyboard.press("Enter");
+              await page
+                .locator("[data-step]")
+                .nth(i % 5)
+                .waitFor({ state: "visible", timeout: 2000 });
+            }
+          }
+          if (width === 375 && colorScheme === "light" && route !== url) {
+            for (const link of await page
+              .locator("a")
+              .evaluateAll((links) =>
+                links.map((a) => (a as HTMLAnchorElement).href),
+              )) {
+              if (!link.startsWith(root)) continue;
+              const res = await fetch(link);
+              assert.equal(res.status, 200);
+              if (new URL(link).hash)
+                assert(
+                  (await res.text()).includes(
+                    'id="' + new URL(link).hash.slice(1) + '"',
+                  ),
+                );
+            }
+          }
+        }
+      }
+    }
+    const previous = process.cwd();
+    process.chdir(cwd);
+    const summary = "<script>alert(1)</script> Check retries";
+    await run("save_checkpoint", {
+      task: "Dashboard fixture",
+      progress: summary,
+      next_step: "Check queue",
+      idempotency_key: "ui",
+      evidence: [{ path: "missing.json" }],
+    });
+    process.chdir(previous);
+    await page.reload();
+    await page
+      .getByRole("heading", { name: "Dashboard fixture" })
+      .waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await page.getByLabel("Review action").selectOption("invalidated");
+    await page.getByLabel("Review reason").fill("Fixture disproved");
+    await page.getByRole("button", { name: "Save review" }).click();
+    await page.getByText("No checkpoint yet").waitFor({ timeout: 5000 });
+    assert.equal((await fetch(new URL("/status", url))).status, 403);
+    assert.equal(
+      (
+        await fetch(new URL("/review", url), {
+          method: "POST",
+          headers: {
+            Origin: "https://example.org",
+            Authorization: "Bearer " + new URL(url).hash.slice(1),
+          },
+        })
+      ).status,
+      403,
+    );
+    assert.deepEqual(errors, []);
+    console.log("Browser checks passed", os.tmpdir());
+  } finally {
+    await browser.close();
+  }
+} finally {
+  child.kill();
+  await web.close();
+  fs.rmSync(cwd, { recursive: true, force: true });
+}
