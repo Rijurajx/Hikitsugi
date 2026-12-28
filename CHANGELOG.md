@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Stop flagging a new checkpoint for review because it continues an older one whose files have since changed. Changed decisions still raise a warning on every checkpoint built on them.
+
 Set up Claude Code, Cursor, OpenCode, Gemini CLI, GitHub Copilot, Roo Code and Zed alongside Codex and Kiro, or every client with `--all`. Manual setup prints an entry for any other MCP client. Add optional Claude Code hooks for objectives and test results.
 
 Rename the project from Continuum to Hikitsugi, including the command, the MCP server and the private .hikitsugi folder. Projects set up under the old name need `hikitsugi init` again. Records in an old .continuum folder are not imported.

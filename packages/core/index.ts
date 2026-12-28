@@ -320,18 +320,23 @@ export function evaluate(items: Item[]) {
       item.state === "suspect"
         ? item.id + " review requested: " + item.reason
         : "";
-    const queue = [{ id: item.id, trail: [item.id] }],
+    // A checkpoint linking to an earlier one continues it. The earlier report
+    // is history, so its files may move on, but its own prerequisites still count.
+    const queue = [{ id: item.id, trail: [item.id], depth: 1, history: false }],
       seen = new Set<string>();
     while (queue.length && !warning) {
-      const { id, trail } = queue.shift()!;
-      if (seen.has(id)) continue;
-      seen.add(id);
+      const { id, trail, depth, history } = queue.shift()!;
+      if (seen.has(id + history)) continue;
+      seen.add(id + history);
       const record = records.get(id);
-      if (!record || record.state !== "active" || trail.length > 16) {
+      const usable =
+        record?.state === "active" ||
+        (history && ["archived", "superseded"].includes(record?.state ?? ""));
+      if (!record || !usable || depth > 16) {
         warning = trail.join(" → ") + " unavailable or inactive";
         break;
       }
-      for (const ref of record.evidence) {
+      for (const ref of history ? [] : record.evidence) {
         const key = JSON.stringify([ref.path, ref.key]);
         if (!checks.has(key)) {
           try {
@@ -349,8 +354,17 @@ export function evaluate(items: Item[]) {
           break;
         }
       }
-      for (const link of record.links)
-        queue.push({ id: link, trail: [...trail, link] });
+      for (const link of record.links) {
+        const continues =
+          record.kind === "checkpoint" &&
+          records.get(link)?.kind === "checkpoint";
+        queue.push({
+          id: link,
+          trail: [...trail, link],
+          depth: continues ? depth : depth + 1,
+          history: continues,
+        });
+      }
     }
     return {
       ...item,
