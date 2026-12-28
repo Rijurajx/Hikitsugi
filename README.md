@@ -2,7 +2,7 @@
 
 Hikitsugi (引き継ぎ) is Japanese for handing work over to the next person.
 
-Switch coding agents in the same checkout. Recover the last checkpoint and see which advice needs a retest.
+Switch between Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot, Kiro, Roo Code, Zed or any other MCP client in the same checkout. Recover the last checkpoint and see which advice needs a retest.
 
 Built on [Stateful Swarms](https://github.com/dl1683/irys-stateful-swarms/tree/master/packages/blackboard-mcp) using its MIT-licensed local @iqidis/blackboard-mcp 0.2.4. Independent project. No model account required.
 
@@ -30,11 +30,11 @@ hikitsugi init
 hikitsugi open --no-browser
 ```
 
-Run the final two commands in your target Git project. Enter `both+` for Kiro, Codex and optional shared instructions. Use `both` for client configuration alone. Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Hikitsugi to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
+Run the final two commands in your target Git project. Name your agents when asked, such as `claude,cursor`, and add `+` for shared instructions. Press Enter for an entry that works in [any other MCP client](docs/guide.md#supported-agents). Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Hikitsugi to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
 
 ## Capture objectives and test results
 
-Opt in with `hikitsugi init --both --hooks` in a trusted project. Review the commands in each client. Codex requires hook trust through `/hooks`. On supported events, `hikitsugi status` shows the latest task objective, test failures, passing reruns and suggested next checks. Read the [hook setup and limitations](docs/guide.md#optional-objective-and-test-capture) and [live verification report](docs/live-hooks.md) before enabling prompt capture.
+Claude Code, Codex and Kiro support optional hooks. Opt in with, for example, `hikitsugi init --claude --hooks` in a trusted project. Review the commands in each client. Codex requires hook trust through `/hooks`. On supported events, `hikitsugi status` shows the latest task objective, test failures, passing reruns and suggested next checks. Read the [hook setup and limitations](docs/guide.md#optional-objective-and-test-capture) and [live verification report](docs/live-hooks.md) before enabling prompt capture.
 
 ## Protect work before credits run out
 

@@ -8,9 +8,10 @@ type Outcome = {
   scope: string;
   report?: "passed" | "failed";
 };
-export type Observation = { client: "codex" | "kiro"; id?: string } & (
-  { goal: string } | { switched: true } | Outcome
-);
+export type Observation = {
+  client: "claude" | "codex" | "kiro";
+  id?: string;
+} & ({ goal: string } | { switched: true } | Outcome);
 type Event = Observation & { time: string; commit: string; version: string };
 
 export function observe(

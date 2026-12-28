@@ -5,15 +5,30 @@ import { createInterface } from "node:readline/promises";
 import { git, hash, optionalGit } from "../core/index.ts";
 import { run } from "./service.ts";
 import {
+  clientNames,
+  clients,
+  genericSnippet,
+  hookClients,
   names,
   snippets,
   state,
   targets,
+  type Client,
   type Target,
 } from "./integrations.ts";
 
+const aliases: Record<string, readonly Client[]> = {
+  ...Object.fromEntries(clientNames.map((name) => [name, [name]])),
+  copilot: ["claude"],
+  both: ["kiro", "codex"],
+  all: clientNames,
+};
+const extras = ["manual", "hooks", "instructions"];
+
 async function choose(flags: string[]) {
-  let options = flags.filter((flag) => flag !== "--dry-run");
+  let options = flags
+    .filter((flag) => flag !== "--dry-run")
+    .map((flag) => flag.replace(/^--/, ""));
   if (!flags.length && process.stdin.isTTY) {
     const prompt = createInterface({
       input: process.stdin,
@@ -21,46 +36,47 @@ async function choose(flags: string[]) {
     });
     try {
       const choice = await prompt.question(
-        "Create missing project files [kiro / codex / both / manual]. Add + for AGENTS.md, e.g. both+ (default manual): ",
+        "Which agents do you use? " +
+          [...clientNames, "copilot", "all"].join(", ") +
+          "\nSeparate names with commas. Add + for AGENTS.md, e.g. claude,cursor+ (default manual): ",
       );
-      const value = choice.trim().toLowerCase() || "manual";
-      options = [
-        "--" + value.replace(/\+$/, ""),
-        ...(value.endsWith("+") ? ["--instructions"] : []),
-      ];
+      const value = choice.trim().toLowerCase();
+      options = value
+        .replace(/\+/g, " ")
+        .split(/[\s,]+/)
+        .filter(Boolean);
+      if (value.includes("+")) options.push("instructions");
+      if (!options.length) options = ["manual"];
     } finally {
       prompt.close();
     }
   }
-  if (
-    options.some(
-      (flag) =>
-        ![
-          "--manual",
-          "--both",
-          "--codex",
-          "--kiro",
-          "--hooks",
-          "--instructions",
-        ].includes(flag),
-    ) ||
-    (options.includes("--manual") && options.length > 1) ||
-    (options.includes("--hooks") &&
-      !options.some((flag) => ["--both", "--codex", "--kiro"].includes(flag)))
-  )
+  const unknown = options.filter(
+    (name) => !Object.hasOwn(aliases, name) && !extras.includes(name),
+  );
+  if (unknown.length)
     throw Error(
-      "Choose --kiro, --codex or --both with optional --instructions and --hooks, or use --manual alone.",
+      "Unknown option " +
+        unknown.join(", ") +
+        ". Choose --" +
+        [...clientNames, "copilot", "all"].join(", --") +
+        " with optional --instructions and --hooks. Use --manual for any other MCP client.",
     );
-  if (options.includes("--hooks") && process.platform === "win32")
-    throw Error("Command hooks require a POSIX shell.");
-  return names.filter((name) => {
-    if (name === "instructions") return options.includes("--instructions");
-    if (name.endsWith("Hooks") && !options.includes("--hooks")) return false;
-    return (
-      options.includes("--both") ||
-      options.includes("--" + name.replace(/Hooks$/, ""))
-    );
-  });
+  if (options.includes("manual") && options.length > 1)
+    throw Error("Use --manual alone.");
+  const selected = new Set<Target>(
+    options.flatMap((name) => aliases[name] ?? []),
+  );
+  if (options.includes("hooks")) {
+    const hooked = hookClients.filter((name) => selected.has(name));
+    if (!hooked.length)
+      throw Error("Hooks need --" + hookClients.join(", --") + " or --all.");
+    if (process.platform === "win32")
+      throw Error("Command hooks require a POSIX shell.");
+    for (const name of hooked) selected.add(`${name}Hooks`);
+  }
+  if (options.includes("instructions")) selected.add("instructions");
+  return names.filter((name) => selected.has(name));
 }
 
 function uninstall(flags: string[]) {
@@ -109,30 +125,41 @@ export async function setup(cmd: string, flags: string[]) {
   if (git("ls-files", "--", ".hikitsugi"))
     throw Error("Private files tracked. Untrack .hikitsugi before setup.");
   if (cmd === "uninstall") return uninstall(flags);
-  const clients = [".kiro", ".codex"].filter((name) =>
-    fs.existsSync(path.join(os.homedir(), name)),
+  const homes: Record<Client, string> = {
+    claude: ".claude",
+    codex: ".codex",
+    cursor: ".cursor",
+    gemini: ".gemini",
+    kiro: ".kiro",
+    opencode: ".config/opencode",
+    roo: ".roo",
+    zed: ".config/zed",
+  };
+  const detected = clientNames.filter((name) =>
+    fs.existsSync(path.join(os.homedir(), homes[name])),
   );
   console.log(
-    "Local Blackboard and SQLite in .hikitsugi/ · Git info/exclude · detected home folders:",
-    clients.join(", ") || "none",
+    "Local Blackboard and SQLite in .hikitsugi/ · Git info/exclude · detected agents:",
+    detected.join(", ") || "none",
   );
   const content = snippets();
-  console.log(
-    "Kiro →",
-    targets.kiro,
-    "· Codex →",
-    targets.codex,
-    "· Optional instructions → AGENTS.md (visible to Git)",
-  );
   const selected = await choose(flags);
   const create: Target[] = [];
   if (flags.includes("--hooks"))
     console.log(
       "Local hooks capture short task objectives and recognized test/build exit codes. Review and trust hooks inside the client.",
     );
-  for (const name of selected.length
-    ? selected
-    : names.filter((n) => !n.endsWith("Hooks"))) {
+  if (!clientNames.some((name) => selected.includes(name)))
+    console.log(
+      "Manual setup for any MCP client that starts local servers. The outer key varies by client.\n" +
+        genericSnippet() +
+        "\nProject files can be created for " +
+        clientNames
+          .map((name) => clients[name].label + " (--" + name + ")")
+          .join(", ") +
+        ".",
+    );
+  for (const name of selected) {
     const file = targets[name];
     const current = state(name);
     if (
@@ -144,14 +171,9 @@ export async function setup(cmd: string, flags: string[]) {
     }
     const missing =
       ["absent", "missing"].includes(current) && !git("ls-files", "--", file);
-    const install = selected.includes(name) && missing;
-    if (install) create.push(name);
+    if (missing) create.push(name);
     console.log(
-      install
-        ? "Create"
-        : selected.includes(name)
-          ? "Preserve existing path. Manual merge for"
-          : "Manual setup for",
+      missing ? "Create" : "Preserve existing path. Manual merge for",
       file,
       "\n" + content[name],
     );
@@ -178,6 +200,10 @@ export async function setup(cmd: string, flags: string[]) {
     fs.writeFileSync(file, content[name], { flag: "wx" });
     fs.writeFileSync(".hikitsugi/" + name, hash(content[name]));
   }
+  if (selected.includes("claude"))
+    console.log(
+      "Claude Code asks you to approve project servers the first time you open the checkout.",
+    );
   if (selected.includes("codex"))
     console.log(
       "Codex loads project configuration in trusted checkouts. Check for an older global hikitsugi entry.",

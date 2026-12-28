@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod/v4";
 import { clean, hash } from "../core/index.ts";
 import type { Observation } from "../core/activity.ts";
+import { hookClients } from "./integrations.ts";
 
 const payload = z.object({
   hook_event_name: z.string(),
@@ -20,6 +21,8 @@ const payload = z.object({
       cwd: z.string().nullable().optional(),
     })
     .optional(),
+  error: z.string().optional(),
+  is_interrupt: z.boolean().optional(),
   tool_response: z.unknown(),
   tool_response_details: z.object({ result: z.unknown() }).nullish(),
 });
@@ -63,6 +66,21 @@ function exitCode(response: unknown) {
   if (typeof code === "number" && Number.isSafeInteger(code)) return code;
 }
 
+// Claude Code splits outcomes across two events. A finished command has no code
+// field, and a failed one starts its error with the exit code.
+function claudeExit(event: z.infer<typeof payload>) {
+  if (event.hook_event_name === "PostToolUseFailure") {
+    const code = event.error?.match(/^Exit code (\d{1,3})(?:\r?\n|$)/)?.[1];
+    return event.is_interrupt || !code ? undefined : Number(code);
+  }
+  const result = event.tool_response;
+  if (!result || typeof result !== "object") return;
+  const { interrupted, backgroundTaskId, returnCodeInterpretation } =
+    result as Record<string, unknown>;
+  if (interrupted === false && !backgroundTaskId && !returnCodeInterpretation)
+    return 0;
+}
+
 // Codex can send just the shell's stdout. Keep reporter evidence distinct
 // from process metadata. Ambiguous, partial and skipped-only runs stay unknown.
 function nodeReport(output: unknown) {
@@ -100,9 +118,10 @@ function nodeReport(output: unknown) {
 }
 
 export async function parseHook(
-  client: string,
+  name: string,
 ): Promise<Observation | undefined> {
-  if (client !== "kiro" && client !== "codex") return;
+  const client = hookClients.find((known) => known === name);
+  if (!client) return;
   const chunks: Buffer[] = [];
   let bytes = 0;
   for await (const chunk of process.stdin) {
@@ -137,7 +156,10 @@ export async function parseHook(
     return;
   }
   if (
-    event.hook_event_name !== "PostToolUse" ||
+    !(
+      event.hook_event_name === "PostToolUse" ||
+      (client === "claude" && event.hook_event_name === "PostToolUseFailure")
+    ) ||
     !["Bash", "shell", "execute_bash", "exec_command"].includes(
       event.tool_name ?? "",
     )
@@ -152,7 +174,9 @@ export async function parseHook(
   const code =
     (client === "kiro"
       ? exitCode(event.tool_response_details?.result)
-      : undefined) ?? exitCode(event.tool_response);
+      : client === "claude"
+        ? claudeExit(event)
+        : undefined) ?? exitCode(event.tool_response);
 
   if (
     code === 0 &&

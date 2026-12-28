@@ -15,7 +15,8 @@ process.env.HOME = cwd;
 const command = (...args: string[]) =>
   execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 const codex = ".codex/hooks.json",
-  kiro = ".kiro/hooks/hikitsugi.json";
+  kiro = ".kiro/hooks/hikitsugi.json",
+  claude = ".claude/settings.local.json";
 const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
 const status = () => JSON.parse(command("status", "--json"));
 try {
@@ -35,12 +36,13 @@ try {
   assert(!fs.existsSync(codex) && !fs.existsSync(kiro));
   command("init", "--both", "--hooks", "--dry-run");
   assert(!fs.existsSync(codex) && !fs.existsSync(kiro));
-  command("init", "--both", "--hooks");
-  assert(git("check-ignore", codex, kiro).includes(kiro));
+  command("init", "--both", "--claude", "--hooks");
+  assert(git("check-ignore", codex, kiro, claude).includes(claude));
   function send(client: string, event: string, data: object) {
     const script =
-      client === "codex"
-        ? read(codex).hooks[event][0].hooks[0].command
+      client !== "kiro"
+        ? read(client === "codex" ? codex : claude).hooks[event][0].hooks[0]
+            .command
         : read(kiro).hooks.find(
             (entry: { trigger: string }) => entry.trigger === event,
           ).action.command;
@@ -150,6 +152,42 @@ try {
     shellOutput("text", "Exit code: 0\\nnot a test report").outcome,
     "unknown",
   );
+  // Claude Code reports success and failure through separate events.
+  const bash = (event: string, tool_use_id: string, data: object) => {
+    send("claude", event, {
+      tool_name: "Bash",
+      tool_input: { command: "npm test" },
+      tool_use_id,
+      ...data,
+    });
+    return status().activity.checks[0];
+  };
+  const broken = bash("PostToolUseFailure", "c1", {
+    error: "Exit code 2\nPLANTED_VALUE",
+    is_interrupt: false,
+  });
+  assert.deepEqual([broken.client, broken.code], ["claude", 2]);
+  const output = { stdout: "PLANTED_VALUE", stderr: "", interrupted: false };
+  const repaired = bash("PostToolUse", "c2", { tool_response: output });
+  assert.equal(repaired.label, "Passed after failure · exit 0");
+  for (const [id, event, data] of [
+    [
+      "c3",
+      "PostToolUse",
+      { tool_response: { ...output, backgroundTaskId: "b1" } },
+    ],
+    ["c4", "PostToolUse", { tool_response: { ...output, interrupted: true } }],
+    [
+      "c5",
+      "PostToolUseFailure",
+      { error: "Exit code 137", is_interrupt: true },
+    ],
+    ["c6", "PostToolUseFailure", { error: "Shell did not start" }],
+  ] as const)
+    assert.equal(bash(event, id, data).outcome, "unknown", id);
+  send("claude", "UserPromptSubmit", { prompt: "Fix the retry limit" });
+  assert.equal(status().activity.source, "claude");
+  assert.equal(status().activity.goal, "Fix the retry limit");
   fs.unlinkSync("queue.test.cjs");
   assert.equal(status().automatic.changes[0].kind, "deleted");
   git("switch", "-c", "other");

@@ -18,12 +18,12 @@ npm install --global ./hikitsugi-0.1.0.tgz
 Then move to the user's project. Preview first, show the user the files, and apply the same choice once they agree. Always pass a client flag, because the bare command waits for an answer in a terminal.
 
 ```sh
-hikitsugi init --both --instructions --dry-run
-hikitsugi init --both --instructions
+hikitsugi init --claude --instructions --dry-run
+hikitsugi init --claude --instructions
 hikitsugi status --json
 ```
 
-Use `--kiro` or `--codex` for one client. Existing files are never overwritten. Hikitsugi prints a snippet to merge instead. The user must restart the client before the tools appear.
+Swap `--claude` for the agents the user works with. The options are `--claude`, `--codex`, `--copilot`, `--cursor`, `--gemini`, `--kiro`, `--opencode`, `--roo`, `--zed` and `--all`, and you can combine them. For any other MCP client, run `hikitsugi init --manual` and help the user paste the printed entry into its settings. Existing files are never overwritten. Hikitsugi prints a snippet to merge instead. The user must restart the client before the tools appear.
 
 ## Follow this loop
 

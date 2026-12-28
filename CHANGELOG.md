@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Set up Claude Code, Cursor, OpenCode, Gemini CLI, GitHub Copilot, Roo Code and Zed alongside Codex and Kiro, or every client with `--all`. Manual setup prints an entry for any other MCP client. Add optional Claude Code hooks for objectives and test results.
+
 Rename the project from Continuum to Hikitsugi, including the command, the MCP server and the private .hikitsugi folder. Projects set up under the old name need `hikitsugi init` again. Records in an old .continuum folder are not imported.
 
 Redesign the public site around an original watercolor scene with falling petals. Add separate documentation for people and agents, with copyable commands and a plain Markdown file agents can fetch.

@@ -9,5 +9,7 @@
 - [x] Automatic branch-local file checkpoints with crash catch-up and simultaneous clients
 - [x] Optional objective capture, command outcomes, file change types and next-step suggestions
 - [x] Live lifecycle hook delivery in Codex and Kiro CLI V3
+- [x] Setup for any MCP client, with project files for eight formats
+- [ ] Live handovers in Claude Code, Cursor, Gemini CLI, Copilot, OpenCode, Roo Code and Zed
 - [ ] IDE clients and additional platforms
 - [ ] Owner release decisions

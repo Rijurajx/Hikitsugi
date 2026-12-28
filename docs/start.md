@@ -8,7 +8,7 @@ npm install --global ./hikitsugi-0.1.0.tgz
 hikitsugi --help
 ```
 
-Inside your Git project, preview setup and choose your agents. Enter `both+` to set up Kiro and Codex with shared handover instructions.
+Inside your Git project, preview setup and choose your agents. Name the ones you use, such as `claude,cursor`, and add `+` for shared handover instructions.
 
 ```sh
 hikitsugi init --dry-run

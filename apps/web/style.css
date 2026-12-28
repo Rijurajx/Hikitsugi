@@ -319,6 +319,32 @@ pre {
 .columns h3 {
   margin-top: 0;
 }
+.agents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 48px;
+}
+.agents li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 17px;
+}
+.agents code {
+  color: var(--soft);
+}
+.band > .fine {
+  max-width: 760px;
+  margin: 28px 0 0;
+  font-size: 14px;
+}
 .panel {
   border: 1.5px solid var(--pink);
   background: #fffaf0a6;

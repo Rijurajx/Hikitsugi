@@ -14,11 +14,11 @@ Use pnpm dev for the public preview. For the dashboard, run node packages/cli/di
 
 The automatic checkpoint fixture verifies two idle MCP clients, a direct SQLite read before any save or handover call, forced termination, restart and commit detection. The rolling observation lives in SQLite. Deleting the index loses its timestamp and previous file state.
 
-Run `node fixtures/hooks.ts` after building to exercise generated command adapters, a failing then passing Node test, stale checks, sensitive input filtering and uninstall. [Live hook delivery](live-hooks.md) was verified separately in disposable checkouts with Codex and Kiro V3. Confirm a shell tool actually ran before relying on a reported result.
+Run `node fixtures/clients.ts` after building to share one task through every generated client file. Run `node fixtures/hooks.ts` to exercise generated command adapters, a failing then passing Node test, stale checks, sensitive input filtering and uninstall. [Live hook delivery](live-hooks.md) was verified separately in disposable checkouts with Codex and Kiro V3. Confirm a shell tool actually ran before relying on a reported result.
 
 ## Remaining
 
-Project setup now supports `hikitsugi init --both --instructions`. Codex MCP configuration lookup selected the correct root in two isolated trusted projects. The live test above used inline Codex settings. Confirm instruction pickup and tool invocation in both IDEs separately.
+Project setup covers the clients listed in packages/cli/integrations.ts. Add a client there with its file and format, then extend fixtures/clients.ts to read it back. Claude Code 2.1.358 connected with the generated .mcp.json in a disposable profile. Its hooks and the Cursor, Gemini CLI, Copilot, OpenCode, Roo Code and Zed files still need a live check. Codex MCP configuration lookup selected the correct root in two isolated trusted projects. The live test above used inline Codex settings. Confirm instruction pickup and tool invocation in both IDEs separately.
 
 The [live CLI handover](live-handover.md) passed with Kiro CLI 3.14.0 v2 and Codex CLI 0.180.0-alpha.5.1. Three linked records recovered with an empty index. The changed flag triggered three warnings. Test IDE clients next. Other platforms, remote IRYS services, registry publication and deployment remain unverified. Preserve the existing MIT license.
 

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { marked } from "marked";
 import { commands } from "../../packages/cli/commands.ts";
+import { clients } from "../../packages/cli/integrations.ts";
 import { project } from "./project.ts";
 import data from "../../fixtures/demo/results.json" with { type: "json" };
 const out = "apps/web/dist";
@@ -99,6 +100,16 @@ const icon = (href: string, label: string, paths: string) =>
   `<a href="${href}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg></a>`;
 const icons = `<div class="icons">${icon(project.repository, "GitHub", '<path d="M9 19c-4 1.4-4-2.2-6-2.6M15 21.5v-3.6c0-1 .1-1.4-.5-2 2.800-.3 5.500-1.400 5.500-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12 12 0 0 0-6.200 0C6.500 3.200 5.400 3.500 5.400 3.500a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.900c0 4.600 2.700 5.700 5.500 6-.6.6-.6 1.200-.5 2v3.600"/>')}${icon("/docs/", "Docs for people", '<path d="M12 6.500C10 4.800 7 4.500 3 4.500v14c4 0 7 .3 9 2 2-1.700 5-2 9-2v-14c-4 0-7 .3-9 2Zm0 0v14"/>')}${icon("/docs/agents/", "Docs for agents", '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.500 9 3 3-3 3M13 15h4"/>')}${icon("/demo/", "Demo", '<circle cx="12" cy="12" r="9"/><path d="m10 8.500 5.500 3.500-5.500 3.500Z"/>')}</div>`;
 
+const agents = Object.entries(clients)
+  .flatMap(([name, { label }]) =>
+    label
+      .split(" and ")
+      .map((agent, i) => [agent, i ? "copilot" : name] as const),
+  )
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([agent, flag]) => `<li>${agent}<code>--${flag}</code></li>`)
+  .join("");
+
 // Give every heading an anchor, then list the main ones beside the text.
 function contents(html: string) {
   const used = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
@@ -137,10 +148,11 @@ function page(route: string, title: string, body: string) {
 page(
   "",
   headline,
-  `<section class="hero"><!--top--><div class="intro"><p>${headline} Hikitsugi remembers what you tried, what failed and what changed.</p><div class="actions">${command(clone, "Copy clone command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>Kiro and Codex share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
+  `<section class="hero"><!--top--><div class="intro"><p>${headline} Hikitsugi remembers what you tried, what failed and what changed.</p><div class="actions">${command(clone, "Copy clone command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>All your agents share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
 <main><section class="band"><h2>Agents stop. The work carries on.</h2><p>Hikitsugi (<span lang="ja">引き継ぎ</span>) is Japanese for handing work over. When credits run out or a session crashes, the next agent opens the same branch and sees where things stand.</p><div class="columns"><section><h3>Resume the task</h3><p>See changed files, the last goal and the next step. Optional hooks add the latest test results.</p></section><section><h3>Catch stale advice</h3><p>When a setting changes, Hikitsugi follows it back to every decision that relied on it.</p></section><section><h3>Keep it local</h3><p>Memory lives in your checkout. You review the evidence and decide what to retire.</p></section></div></section>
 <section class="band"><h2>Watch a handover</h2><p>One agent hits a failing test. Another picks up the work, and then the facts change.</p>${example}</section>
-<section class="band" id="start"><h2>Start here, or send your agent</h2><p>${project.clients}</p><div class="columns two"><section><h3>For people</h3><p>Clone the source, build it and set up your project in a few commands.</p>${command(clone, "Copy clone command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into Kiro, Codex or another agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
+<section class="band"><h2>Bring any agent</h2><p>Hikitsugi speaks MCP, the protocol coding agents already share. Set up the ones you use, and switch whenever you like.</p><ul class="agents">${agents}<li>Any MCP client<code>--manual</code></li></ul><p class="fine">${project.clients}</p></section>
+<section class="band" id="start"><h2>Start here, or send your agent</h2><p>Every command is ready to copy.</p><div class="columns two"><section><h3>For people</h3><p>Clone the source, build it and set up your project in a few commands.</p>${command(clone, "Copy clone command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into any coding agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
 );
 page(
   "demo",
