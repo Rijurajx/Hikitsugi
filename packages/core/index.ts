@@ -110,16 +110,80 @@ export function snapshot(commit: string): Baseline {
   return { files, partial };
 }
 
-function recovery(checkpoint: Item) {
-  const current = snapshot(checkpoint.commit);
-  const old = checkpoint.baseline;
+function changedPaths(old: Baseline | undefined, current: Baseline) {
   const fingerprints = (refs: Ref[]) =>
     new Map(refs.map((r) => [r.path, r.fingerprint ?? "missing"]));
   const before = fingerprints(old?.files ?? []);
   const after = fingerprints(current.files);
-  const paths = [...new Set([...before.keys(), ...after.keys()])].filter(
+  return [...new Set([...before.keys(), ...after.keys()])].filter(
     (file) => before.get(file) !== after.get(file),
   );
+}
+
+export type AutomaticCheckpoint = {
+  savedAt: string;
+  commit: string;
+  files: string[];
+  partial: boolean;
+  summary: string;
+};
+
+// Keep file observations separate from claims about what an agent accomplished.
+// The caller holds the branch write lock, so multiple connected clients deduplicate.
+export function autosave(db: DatabaseSync, ctx: ReturnType<typeof context>) {
+  const previous = db.prepare("SELECT body FROM autosave WHERE id=1").get();
+  const last:
+    | { commit: string; baseline: Baseline; checkpoint?: AutomaticCheckpoint }
+    | undefined = previous && JSON.parse(String(previous.body));
+  const baseline = snapshot(ctx.commit);
+  const moved = last && last.commit !== ctx.commit;
+  if (
+    last &&
+    !moved &&
+    JSON.stringify(last.baseline) === JSON.stringify(baseline)
+  )
+    return last.checkpoint;
+  // Include files committed between observations, even with a clean working tree.
+  const comparison = moved ? snapshot(last.commit) : baseline;
+  const paths = moved
+    ? comparison.files.map((ref) => ref.path)
+    : changedPaths(last?.baseline, comparison);
+  const files = [
+    ...new Set([...paths, ...baseline.files.map((ref) => ref.path)]),
+  ];
+  const partial = !!(
+    baseline.partial ||
+    comparison.partial ||
+    last?.baseline.partial ||
+    files.length > 30
+  );
+  const checkpoint: AutomaticCheckpoint | undefined =
+    files.length || moved || partial
+      ? {
+          savedAt: new Date().toISOString(),
+          commit: ctx.commit,
+          files: files.slice(0, 30),
+          partial,
+          summary: moved
+            ? "HEAD changed. Review the commit and verify results."
+            : partial && !files.length
+              ? "Scan incomplete. Inspect the working tree."
+              : "Working files changed. Inspect the diff and verify results.",
+        }
+      : undefined;
+  const live = context();
+  if (live.branch !== ctx.branch || live.commit !== ctx.commit)
+    throw Error("Checkout changed during automatic checkpoint. Retry.");
+  db.prepare("INSERT OR REPLACE INTO autosave(id,body) VALUES(1,?)").run(
+    JSON.stringify({ commit: ctx.commit, baseline, checkpoint }),
+  );
+  return checkpoint;
+}
+
+function recovery(checkpoint: Item) {
+  const current = snapshot(checkpoint.commit);
+  const old = checkpoint.baseline;
+  const paths = changedPaths(old, current);
   return {
     checkpoint: checkpoint.id,
     savedAt: checkpoint.time,
@@ -228,7 +292,7 @@ export function evaluate(items: Item[]) {
 export function index(dir: string) {
   const db = new DatabaseSync(path.join(dir, "index.sqlite"));
   db.exec(
-    "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES records(id), body TEXT NOT NULL); PRAGMA user_version=1",
+    "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES records(id), body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS autosave(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL); PRAGMA user_version=2",
   );
   return db;
 }

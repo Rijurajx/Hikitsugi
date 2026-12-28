@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as delay } from "node:timers/promises";
 import { format } from "prettier";
 import os from "node:os";
 import path from "node:path";
@@ -41,6 +43,58 @@ git(
 const command = (...args: string[]) =>
   execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 command("init");
+// The writer only negotiates MCP. Inspect SQLite independently before any
+// handover read could perform a catch-up scan.
+git("switch", "-c", "automatic");
+const idle = await session();
+const second = await session();
+const autoIndex = path.join(context().dir, "index.sqlite");
+function observed() {
+  const db = new DatabaseSync(autoIndex, { readOnly: true });
+  try {
+    const rows = db.prepare("SELECT body FROM autosave").all();
+    assert.equal(rows.length, 1);
+    return JSON.parse(String(rows[0].body)).checkpoint;
+  } finally {
+    db.close();
+  }
+}
+fs.writeFileSync(".gitignore", "ignored.txt\n");
+fs.writeFileSync("ignored.txt", "private");
+fs.writeFileSync(".env", "SECRET=never");
+fs.writeFileSync("draft.ts", "// work in progress");
+const deadline = Date.now() + 20000;
+while (!observed() && Date.now() < deadline) await delay(250);
+const automatic = observed();
+assert.deepEqual(automatic.files, ["draft.ts"]);
+await idle.interrupt();
+await second.interrupt();
+const receiver = await session();
+const received = await receiver.call("get_handover");
+assert.deepEqual(received.automatic, automatic);
+assert.equal(received.goal, undefined);
+assert.deepEqual(received.records, []);
+fs.writeFileSync("draft.ts", "// changed again");
+await receiver.interrupt();
+const caughtUp = JSON.parse(command("status", "--json")).automatic;
+assert.notEqual(caughtUp.savedAt, automatic.savedAt);
+assert.deepEqual(caughtUp.files, ["draft.ts"]);
+git("add", "draft.ts");
+git(
+  "-c",
+  "user.name=Demo",
+  "-c",
+  "user.email=demo@example.org",
+  "commit",
+  "-m",
+  "save draft",
+);
+const committed = JSON.parse(command("status", "--json")).automatic;
+assert.match(committed.summary, /HEAD/);
+assert.deepEqual(committed.files, ["draft.ts"]);
+for (const file of [".gitignore", "ignored.txt", ".env"]) fs.unlinkSync(file);
+git("switch", "main");
+assert.equal(JSON.parse(command("status", "--json")).automatic, undefined);
 // Terminate the real CLI at both sides of the upstream append. Only the
 // disposable process gets this preload, and the Blackboard server is real.
 git("switch", "-c", "interrupted");

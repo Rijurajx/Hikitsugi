@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import type { Item } from "../../packages/core/index.ts";
+import type { AutomaticCheckpoint, Item } from "../../packages/core/index.ts";
 import "../web/style.css";
 type Row = Item & { warning: string };
 type Status = {
+  automatic?: AutomaticCheckpoint;
   recovery?: {
     savedAt: string;
     files: string[];
@@ -78,6 +79,10 @@ function Dashboard() {
     ...(status.recovery?.files ?? []),
     status.recovery?.partial && "File comparison incomplete.",
     status.next,
+    status.automatic && "Automatic checkpoint " + status.automatic.savedAt,
+    status.automatic?.summary,
+    ...(status.automatic?.files ?? []),
+    status.automatic?.partial && "Automatic file comparison incomplete.",
     ...status.warnings,
   ]
     .filter(Boolean)
@@ -102,7 +107,10 @@ function Dashboard() {
       <small>
         Local · synced {new Date(status.synced).toLocaleTimeString()}
       </small>
-      <h2>{status.goal || "No checkpoint yet"}</h2>
+      <h2>
+        {status.goal ||
+          (status.automatic ? "Unreported work" : "No checkpoint yet")}
+      </h2>
       <p>
         {status.progress} {status.blockers}
       </p>
@@ -123,9 +131,26 @@ function Dashboard() {
           {copied ? "Copied" : "Copy handover"}
         </button>
       )}
+      {status.automatic && (
+        <section>
+          <h3>Automatic checkpoint</h3>
+          <small>
+            Observed {new Date(status.automatic.savedAt).toLocaleString()}
+          </small>
+          <p>{status.automatic.summary}</p>
+          {status.automatic.partial && (
+            <p className="warn">
+              File comparison incomplete. Check the working tree.
+            </p>
+          )}
+          {!!status.automatic.files.length && (
+            <pre>{status.automatic.files.join("\n")}</pre>
+          )}
+        </section>
+      )}
       {status.recovery && (
         <section>
-          <h3>Since the last checkpoint</h3>
+          <h3>Since the last reported checkpoint</h3>
           <small>
             Saved {new Date(status.recovery.savedAt).toLocaleString()}
           </small>
@@ -155,20 +180,19 @@ function Dashboard() {
         ))}
       {!rows.length ? (
         <section className="panel">
-          <h3>Make your first handover</h3>
+          <h3>Continue in another agent</h3>
           <p>{status.integration}</p>
           <p>
-            Run <code>continuum init</code> to choose clients. Open this
-            checkout in your first agent and ask it to save your progress.
+            Continuum checks saved files every five seconds while the dashboard
+            or MCP server is running. Refresh to see changes.
           </p>
           <pre>
-            Use Continuum save_checkpoint to record our goal, verified progress,
-            blockers and next step. Return the saved ID.
+            Use Continuum to continue where we left off. Inspect the automatic
+            checkpoint and verify the changes.
           </pre>
           <p>
-            Refresh here to confirm the checkpoint. In your second agent, open
-            the same branch and ask “Use Continuum to continue where we left
-            off.”
+            Open the same checkout and branch. Use <code>continuum start</code>{" "}
+            to add a goal when needed.
           </p>
         </section>
       ) : (

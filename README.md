@@ -28,16 +28,16 @@ continuum init
 continuum open --no-browser
 ```
 
-Run the final two commands in your target Git project. Enter `both+` for Kiro, Codex and optional shared instructions. Use `both` for client configuration alone. Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Ask the first agent to save a Continuum checkpoint and the second to “Use Continuum to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
+Run the final two commands in your target Git project. Enter `both+` for Kiro, Codex and optional shared instructions. Use `both` for client configuration alone. Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Continuum to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
 
 ## Protect work before credits run out
 
-Save the objective before editing. This works without a model session.
+Continuum automatically records saved file changes every five seconds while its MCP server or dashboard is open. A status or handover read catches up after sudden shutdowns. To include your objective and next step, optionally start a task before editing.
 
 ```sh
 continuum start "Deliver background jobs" --next "Test queue retries"
 ```
 
-If your session stops, run `continuum status` or ask the next agent to call `get_handover` in the same checkout and branch. Check the last reported step and inspect files changed since the checkpoint. Unsaved buffers and unreported test results remain unknown. The opt-in instructions ask agents to checkpoint early and often.
+If your session stops, run `continuum status` or ask the next agent to call `get_handover` in the same checkout and branch. Check the last reported step and inspect files changed since the checkpoint. Unsaved buffers and unreported test results remain unknown. The rolling file checkpoint is local to the checkout and branch. Explicit task reports stay in Blackboard.
 
 Read [setup and tool examples](docs/guide.md), [privacy](docs/privacy.md), [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), [benchmarks](docs/benchmarks.md), [site maintenance](docs/website.md) and [release checks](docs/release.md). Unreleased. [MIT license](LICENSE).

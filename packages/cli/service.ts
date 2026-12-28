@@ -12,6 +12,7 @@ import {
   inspect,
   search,
   snapshot,
+  autosave,
   type Item,
 } from "../core/index.ts";
 import { connect } from "./board.ts";
@@ -81,7 +82,7 @@ export const review = z.object({
   ]),
   reason: text,
 });
-type Tool = keyof typeof schemas | "status" | "review" | "start";
+type Tool = keyof typeof schemas | "status" | "review" | "start" | "autosave";
 let pending = Promise.resolve();
 export function run(name: Tool, args: unknown = {}) {
   const result = pending.then(() => execute(name, args));
@@ -90,6 +91,34 @@ export function run(name: Tool, args: unknown = {}) {
     () => {},
   );
   return result;
+}
+
+export function monitorChanges() {
+  let busy = false;
+  let reported = false;
+  async function capture() {
+    if (busy) return;
+    busy = true;
+    try {
+      await run("autosave");
+      reported = false;
+    } catch {
+      if (!reported)
+        console.error(
+          "Automatic checkpoint unavailable. Check continuum status. Retrying.",
+        );
+      reported = true;
+    } finally {
+      busy = false;
+    }
+  }
+  void capture();
+  const timer = setInterval(capture, 5000);
+  timer.unref();
+  return () => {
+    clearInterval(timer);
+    void capture();
+  };
 }
 export function guard(dir: string) {
   if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink())
@@ -114,6 +143,7 @@ async function execute(name: Tool, args: unknown) {
   fs.mkdirSync(ctx.dir, { recursive: true, mode: 0o700 });
   const db = index(ctx.dir);
   try {
+    if (name === "autosave") return { automatic: autosave(db, ctx) };
     const board = await connect(ctx.dir);
     try {
       const items = await board.read();
@@ -156,6 +186,7 @@ async function execute(name: Tool, args: unknown) {
           synced,
           blackboard: "connected",
           integration: integrationStatus(),
+          automatic: autosave(db, ctx),
           ...brief(rows),
           timeline: rows,
         };
@@ -163,6 +194,7 @@ async function execute(name: Tool, args: unknown) {
         const { task, files, budget } = schemas.get_handover.parse(args);
         return {
           ...brief(rows, task, files, budget),
+          automatic: autosave(db, ctx),
           changes: ctx.changes,
           branch: clean(ctx.branch),
           synced,

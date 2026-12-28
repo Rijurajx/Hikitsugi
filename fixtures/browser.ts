@@ -111,7 +111,11 @@ try {
       .getByRole("heading", { name: "Dashboard fixture" })
       .waitFor({ timeout: 5000 });
     await page
+      .getByRole("heading", { name: "Automatic checkpoint", exact: true })
+      .waitFor({ timeout: 5000 });
+    await page
       .getByText("unfinished.ts", { exact: true })
+      .first()
       .waitFor({ timeout: 5000 });
     await page
       .getByText(/Test outcomes are unknown/)
@@ -120,7 +124,7 @@ try {
     await page.getByLabel("Review action").selectOption("invalidated");
     await page.getByLabel("Review reason").fill("Fixture disproved");
     await page.getByRole("button", { name: "Save review" }).click();
-    await page.getByText("No checkpoint yet").waitFor({ timeout: 5000 });
+    await page.getByText("Unreported work").waitFor({ timeout: 5000 });
     assert.equal((await fetch(new URL("/status", url))).status, 403);
     assert.equal(
       (

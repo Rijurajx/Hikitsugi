@@ -64,6 +64,8 @@ for (let i = 0; i < 120; i++) fs.writeFileSync(".cache/" + i, "ignored");
 const status = JSON.parse(exec(cli, "status", "--json"));
 assert.equal(status.goal, "Package smoke test");
 assert(status.recovery.files.includes("draft.ts"));
+assert(status.automatic.files.includes("draft.ts"));
+assert(!exec(cli, "export").includes("draft.ts"));
 assert.equal(status.recovery.partial, false);
 assert(fs.existsSync(".continuum/ready"));
 fs.writeFileSync("AGENTS.md", "User rules");

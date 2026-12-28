@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { run } from "./service.ts";
+import { monitorChanges, run } from "./service.ts";
 export function serve(quiet: boolean) {
   const token = randomBytes(32).toString("hex");
   let host = "";
@@ -76,6 +76,7 @@ export function serve(quiet: boolean) {
     }
   });
   server.listen(0, "127.0.0.1", () => {
+    server.once("close", monitorChanges());
     const address = server.address();
     if (!address || typeof address === "string") return;
     host = "127.0.0.1:" + address.port;

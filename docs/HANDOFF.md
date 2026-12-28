@@ -12,6 +12,8 @@ The [recorded sample](../fixtures/demo/results.json) includes retrieval time, si
 
 Use pnpm dev for the public preview. For the dashboard, run node packages/cli/dist/main.js init --manual then node packages/cli/dist/main.js open --no-browser inside this checkout. Chrome checks covered 375, 768 and 1440 pixels, light and dark, reduced motion, keyboard replay, local review and denied API requests.
 
+The automatic checkpoint fixture verifies two idle MCP clients, a direct SQLite read before any save or handover call, forced termination, restart and commit detection. The rolling observation lives in SQLite. Deleting the index loses its timestamp and previous file state.
+
 ## Remaining
 
 Project setup now supports `continuum init --both --instructions`. Codex MCP configuration lookup selected the correct root in two isolated trusted projects. The live test above used inline Codex settings. Confirm instruction pickup and tool invocation in both IDEs separately.

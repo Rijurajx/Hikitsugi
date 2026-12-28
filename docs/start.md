@@ -13,9 +13,8 @@ Inside your Git project, preview setup and choose your agents. Enter `both+` to 
 ```sh
 continuum init --dry-run
 continuum init
-continuum start "Deliver background jobs" --next "Test queue retries"
 continuum status
 continuum open
 ```
 
-Restart your clients in the same checkout. Ask the first agent to “Use Continuum to save a checkpoint with our goal, progress and next step.” Refresh the dashboard to confirm it. Then ask the second agent to “Use Continuum to continue where we left off.”
+Restart your clients in the same checkout. Edit and save a source file. Refresh the dashboard to see the automatic checkpoint. Ask your second agent to “Use Continuum to continue where we left off.”
