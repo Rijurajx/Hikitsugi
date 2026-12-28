@@ -57,8 +57,8 @@
     },
     {
       "method": "continuum",
-      "ms": 120.77,
-      "bytes": 2372,
+      "ms": 130.21,
+      "bytes": 2582,
       "decisions": 2,
       "stale": true
     }

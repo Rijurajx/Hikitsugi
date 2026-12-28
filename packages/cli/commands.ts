@@ -1,5 +1,6 @@
 export const commands = {
-  init: "Prepare private storage [--dry-run] [--kiro]",
+  start: 'Save a starting checkpoint "Task" [--next "First step"]',
+  init: "Prepare private storage [--dry-run] [--kiro | --codex | --both | --manual] [--instructions]",
   status: "Refresh evidence [--json]",
   open: "Serve local dashboard [--no-browser]",
   export: "Preview handover [--markdown] [--out FILE]",

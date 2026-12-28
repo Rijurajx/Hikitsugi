@@ -1,6 +1,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
+import path from "node:path";
 import type { Item } from "../core/index.ts";
 
 export async function connect(dir: string) {
@@ -34,16 +36,37 @@ export async function connect(dir: string) {
       if (entries.length > 500) throw Error("Board exceeds 500 records");
       return entries.map((e: { content: string }) => JSON.parse(e.content));
     }
+    // The caller holds the branch's SQLite write lock throughout this exchange.
+    const pending = path.join(dir, "pending.json");
+    async function publish(item: Item) {
+      await call("bb_add_entries", {
+        blackboard_id,
+        entries: [{ type: "observation", content: JSON.stringify(item) }],
+      });
+      const items = await read();
+      if (!items.some((r) => r.id === item.id))
+        throw Error("Checkpoint unconfirmed");
+      return items;
+    }
     return {
-      read,
+      async read() {
+        let items = await read();
+        if (fs.existsSync(pending)) {
+          const item: Item = JSON.parse(fs.readFileSync(pending, "utf8"));
+          if (!items.some((r) => r.id === item.id)) items = await publish(item);
+          fs.unlinkSync(pending);
+        }
+        return items;
+      },
       close: () => client.close(),
       async append(item: Item) {
-        await call("bb_add_entries", {
-          blackboard_id,
-          entries: [{ type: "observation", content: JSON.stringify(item) }],
+        fs.writeFileSync(pending + ".tmp", JSON.stringify(item), {
+          flush: true,
+          mode: 0o600,
         });
-        if (!(await read()).some((r) => r.id === item.id))
-          throw Error("Checkpoint unconfirmed");
+        fs.renameSync(pending + ".tmp", pending);
+        await publish(item);
+        fs.unlinkSync(pending);
       },
     };
   } catch (error) {

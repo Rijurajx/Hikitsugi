@@ -45,6 +45,7 @@ export function clean(s: string) {
 }
 export type Ref = { path: string; key?: string; fingerprint?: string };
 export type Item = {
+  baseline?: Baseline;
   id: string;
   kind: string;
   summary: string;
@@ -63,16 +64,77 @@ export type Item = {
   reason?: string;
   verified?: string;
 };
-export function inspect({ path: file, key }: Ref): Ref {
-  if (
+type Baseline = { files: Ref[]; partial: boolean };
+
+// Compare working files against the checkpoint's commit, even after new commits.
+export function snapshot(commit: string): Baseline {
+  const files: Ref[] = [];
+  let partial = false;
+  try {
+    if (commit && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit))
+      throw Error("Invalid base");
+    const tracked = commit
+      ? git(
+          "diff",
+          "--no-ext-diff",
+          "--no-textconv",
+          "--no-renames",
+          "--name-only",
+          "-z",
+          commit,
+          "--",
+        )
+      : git("ls-files", "--cached", "-z");
+    const untracked = git("ls-files", "--others", "--exclude-standard", "-z");
+    const paths = new Set(
+      [...tracked.split("\0"), ...untracked.split("\0")].filter(Boolean),
+    );
+    let candidates = 0;
+    for (const file of paths) {
+      if (file.length > 180 || !eligiblePath(file)) continue;
+      if (files.length >= 30 || ++candidates > 100) {
+        partial = true;
+        break;
+      }
+      try {
+        const ref = inspect({ path: file });
+        if (ref.fingerprint || !fs.lstatSync(file, { throwIfNoEntry: false }))
+          files.push(ref);
+      } catch {
+        continue;
+      }
+    }
+  } catch {
+    partial = true;
+  }
+  return { files, partial };
+}
+
+function recovery(checkpoint: Item) {
+  const current = snapshot(checkpoint.commit);
+  const old = checkpoint.baseline;
+  const fingerprints = (refs: Ref[]) =>
+    new Map(refs.map((r) => [r.path, r.fingerprint ?? "missing"]));
+  const before = fingerprints(old?.files ?? []);
+  const after = fingerprints(current.files);
+  const paths = [...new Set([...before.keys(), ...after.keys()])].filter(
+    (file) => before.get(file) !== after.get(file),
+  );
+  return {
+    checkpoint: checkpoint.id,
+    savedAt: checkpoint.time,
+    files: paths.slice(0, 30),
+    partial: !old || old.partial || current.partial || paths.length > 30,
+    guidance: !old
+      ? "Older checkpoint. Inspect current changes and verify progress."
+      : paths.length || old.partial || current.partial
+        ? "Inspect possible work since the checkpoint. Test outcomes are unknown."
+        : "",
+  };
+}
+function eligiblePath(file: string) {
+  return !(
     clean(file) !== file ||
-    (key !== undefined &&
-      (!key ||
-        clean(key) !== key ||
-        /secret|password|token|credential/i.test(key)))
-  )
-    throw Error("Unsafe evidence reference");
-  if (
     !/^[\w/-][\w./ -]*$/.test(file) ||
     file
       .split("/")
@@ -82,7 +144,16 @@ export function inspect({ path: file, key }: Ref): Ref {
           p.startsWith(".") ||
           /^(node_modules|dist|build|vendor|coverage|target)$/i.test(p),
       ) ||
-    /secret|password|credential|token|\.pem|\.key|id_rsa/i.test(file) ||
+    /secret|password|credential|token|\.pem|\.key|id_rsa/i.test(file)
+  );
+}
+export function inspect({ path: file, key }: Ref): Ref {
+  if (
+    !eligiblePath(file) ||
+    (key !== undefined &&
+      (!key ||
+        clean(key) !== key ||
+        /secret|password|token|credential/i.test(key))) ||
     optionalGit("check-ignore", "--no-index", "--", file)
   )
     throw Error("Unsafe or ignored evidence path");
@@ -219,6 +290,7 @@ export function brief(
     .sort((a, b) => a.verified!.localeCompare(b.verified!))
     .at(-1);
   const result = {
+    recovery: goal ? recovery(goal) : undefined,
     lastVerified: verified?.reason,
     goal: goal?.task,
     progress: goal?.summary,
@@ -231,7 +303,8 @@ export function brief(
     omitted: [] as string[],
     budget,
   };
-  for (const r of ranked) {
+  for (const record of ranked) {
+    const r = { ...record, baseline: undefined };
     if (JSON.stringify(result).length + JSON.stringify(r).length > budget * 4)
       result.omitted.push(r.id);
     else result.records.push(r);

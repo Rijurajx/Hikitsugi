@@ -41,20 +41,103 @@ git(
 const command = (...args: string[]) =>
   execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 command("init");
+// Terminate the real CLI at both sides of the upstream append. Only the
+// disposable process gets this preload, and the Blackboard server is real.
+git("switch", "-c", "interrupted");
+const prior = "preexisting.txt";
+fs.writeFileSync(prior, "existing edit");
+fs.writeFileSync(".gitignore", "ignored.txt\n");
+const journal = path.join(context().dir, "pending.json");
+for (const phase of ["before", "after"]) {
+  const hook = path.join(cwd, ".continuum", "interrupt.mjs");
+  fs.writeFileSync(
+    hook,
+    `
+    import fs from "node:fs"
+    const rename=fs.renameSync, unlink=fs.unlinkSync
+    const pending=${JSON.stringify(journal)}
+    fs.renameSync=(from,to)=>{
+      rename(from,to)
+      if(to===pending&&"${phase}"==="before")process.kill(process.pid,"SIGKILL")
+    }
+    fs.unlinkSync=file=>{
+      if(file===pending&&"${phase}"==="after")process.kill(process.pid,"SIGKILL")
+      return unlink(file)
+    }
+  `,
+  );
+  const killed = spawnSync(process.execPath, [
+    "--import",
+    hook,
+    cli,
+    "start",
+    "Interrupted " + phase,
+    "--next",
+    "Check retries",
+  ]);
+  assert.equal(killed.signal, "SIGKILL", String(killed.stderr));
+  assert(fs.existsSync(journal));
+  const status = JSON.parse(command("status", "--json"));
+  assert.equal(status.goal, "Interrupted " + phase);
+  assert.equal(status.timeline.length, phase === "before" ? 1 : 2);
+  assert.equal(status.next, "Check retries");
+  assert(!fs.existsSync(journal));
+  assert.deepEqual(status.recovery.files, []);
+}
+fs.writeFileSync("jobs.ts", "// unfinished");
+fs.writeFileSync("ignored.txt", "ignored");
+fs.writeFileSync(".env", "SECRET=never");
+config(true);
+git("add", "config.json");
+git(
+  "-c",
+  "user.name=Demo",
+  "-c",
+  "user.email=demo@example.org",
+  "commit",
+  "-m",
+  "partial change",
+);
+const resumed = await session();
+const restored = await resumed.call("get_handover");
+assert.deepEqual(restored.recovery.files.sort(), ["config.json", "jobs.ts"]);
+assert.match(restored.recovery.guidance, /unknown/);
+assert.equal(restored.goal, "Interrupted after");
+assert.equal(restored.warnings.length, 0);
+fs.writeFileSync(prior, "another edit");
+assert((await resumed.call("get_handover")).recovery.files.includes(prior));
+await resumed.call("save_checkpoint", {
+  task: restored.goal,
+  progress: "Partial change inspected",
+  next_step: "Run tests",
+  idempotency_key: "resume",
+});
+assert.deepEqual((await resumed.call("get_handover")).recovery.files, []);
+fs.writeFileSync("jobs.ts", "// later edit, no final save");
+await resumed.interrupt();
+const successor = await session();
+const interrupted = await successor.call("get_handover", { budget: 200 });
+assert.equal(interrupted.progress, "Partial change inspected");
+assert.deepEqual(interrupted.recovery.files, ["jobs.ts"]);
+assert.equal(interrupted.next, "Run tests");
+await successor.close();
+for (const file of [prior, "jobs.ts", "ignored.txt", ".env", ".gitignore"])
+  fs.unlinkSync(file);
+git("switch", "main");
+assert.equal(JSON.parse(command("status", "--json")).timeline.length, 0);
 async function session(file = cli, dir = cwd) {
   const client = new Client({ name: "fixture", version: "1" });
-  await client.connect(
-    new StdioClientTransport({
-      command: process.execPath,
-      args: file === cli ? [cli, "mcp"] : [file],
-      cwd: dir,
-      env: {
-        HOME: cwd,
-        BLACKBOARD_MCP_OUTPUT: "json",
-        CLAUDE_PROJECT_DIR: dir,
-      },
-    }),
-  );
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: file === cli ? [cli, "mcp"] : [file],
+    cwd: dir,
+    env: {
+      HOME: cwd,
+      BLACKBOARD_MCP_OUTPUT: "json",
+      CLAUDE_PROJECT_DIR: dir,
+    },
+  });
+  await client.connect(transport);
   const tools = await client.listTools();
   assert(tools.tools.length >= 6);
   if (file === cli) {
@@ -70,6 +153,15 @@ async function session(file = cli, dir = cwd) {
     );
   }
   return {
+    async interrupt() {
+      const pid = transport.pid;
+      assert(pid);
+      const stopped = new Promise<void>((resolve) => {
+        client.onclose = () => resolve();
+      });
+      process.kill(pid, "SIGKILL");
+      await stopped;
+    },
     close: () => client.close(),
     async call(name: string, args: Record<string, unknown> = {}) {
       const response = await client.callTool({ name, arguments: args });

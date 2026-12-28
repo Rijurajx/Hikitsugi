@@ -4,6 +4,13 @@ import type { Item } from "../../packages/core/index.ts";
 import "../web/style.css";
 type Row = Item & { warning: string };
 type Status = {
+  recovery?: {
+    savedAt: string;
+    files: string[];
+    partial: boolean;
+    guidance: string;
+  };
+  integration: string;
   branch: string;
   goal: string;
   progress: string;
@@ -67,6 +74,9 @@ function Dashboard() {
     status.goal,
     status.progress,
     status.blockers,
+    status.recovery?.guidance,
+    ...(status.recovery?.files ?? []),
+    status.recovery?.partial && "File comparison incomplete.",
     status.next,
     ...status.warnings,
   ]
@@ -113,7 +123,27 @@ function Dashboard() {
           {copied ? "Copied" : "Copy handover"}
         </button>
       )}
-      <h3>What changed</h3>
+      {status.recovery && (
+        <section>
+          <h3>Since the last checkpoint</h3>
+          <small>
+            Saved {new Date(status.recovery.savedAt).toLocaleString()}
+          </small>
+          <p>
+            {status.recovery.guidance ||
+              "No changes detected in compared files."}
+          </p>
+          {status.recovery.partial && (
+            <p className="warn">
+              File comparison incomplete. Check the working tree.
+            </p>
+          )}
+          {!!status.recovery.files.length && (
+            <pre>{status.recovery.files.join("\n")}</pre>
+          )}
+        </section>
+      )}
+      <h3>Working tree</h3>
       <pre>{status.changes.join("\n") || "No tracked working changes"}</pre>
       {rows
         .filter((r) => r.state === "suspect")
@@ -124,7 +154,23 @@ function Dashboard() {
           </p>
         ))}
       {!rows.length ? (
-        <p>Call save_checkpoint from a connected agent to start.</p>
+        <section className="panel">
+          <h3>Make your first handover</h3>
+          <p>{status.integration}</p>
+          <p>
+            Run <code>continuum init</code> to choose clients. Open this
+            checkout in your first agent and ask it to save your progress.
+          </p>
+          <pre>
+            Use Continuum save_checkpoint to record our goal, verified progress,
+            blockers and next step. Return the saved ID.
+          </pre>
+          <p>
+            Refresh here to confirm the checkpoint. In your second agent, open
+            the same branch and ask “Use Continuum to continue where we left
+            off.”
+          </p>
+        </section>
       ) : (
         <div className="split">
           <section>

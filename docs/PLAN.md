@@ -4,5 +4,7 @@
 - [x] Build the static replay, public docs and benchmark pages
 - [x] Verify tarball installation and Chrome layouts
 - [x] Live Kiro CLI to Codex CLI handover
+- [x] Project-scoped setup for both clients and opt-in shared instructions
+- [x] Recover interrupted saves and surface unverified changes after abrupt session loss
 - [ ] IDE clients and additional platforms
 - [ ] Owner release decisions

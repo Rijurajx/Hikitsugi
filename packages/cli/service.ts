@@ -11,9 +11,11 @@ import {
   index,
   inspect,
   search,
+  snapshot,
   type Item,
 } from "../core/index.ts";
 import { connect } from "./board.ts";
+import { integrationStatus } from "./integrations.ts";
 const text = z.string().trim().min(1).max(500).transform(clean);
 const id = z.string().regex(/^[0-9a-f]{20}$/);
 const evidence = z
@@ -79,7 +81,7 @@ export const review = z.object({
   ]),
   reason: text,
 });
-type Tool = keyof typeof schemas | "status" | "review";
+type Tool = keyof typeof schemas | "status" | "review" | "start";
 let pending = Promise.resolve();
 export function run(name: Tool, args: unknown = {}) {
   const result = pending.then(() => execute(name, args));
@@ -153,9 +155,7 @@ async function execute(name: Tool, args: unknown) {
           changes: ctx.changes,
           synced,
           blackboard: "connected",
-          integration: fs.existsSync(".continuum/kiro")
-            ? "Kiro receipt present, client connection unknown"
-            : "Manual setup, client connection unknown",
+          integration: integrationStatus(),
           ...brief(rows),
           timeline: rows,
         };
@@ -172,8 +172,13 @@ async function execute(name: Tool, args: unknown) {
         const { query, limit } = schemas.search_memory.parse(args);
         return { records: search(db, rows, query, limit) };
       }
-      if (name === "save_checkpoint" || name === "record_memory") {
-        const data = schemas[name].parse(args);
+      if (
+        name === "save_checkpoint" ||
+        name === "record_memory" ||
+        name === "start"
+      ) {
+        const data =
+          schemas[name === "start" ? "save_checkpoint" : name].parse(args);
         const id = hash(data.idempotency_key).slice(0, 20);
         const previous = items.find((r) => r.id === id);
         if (previous) return { id, duplicate: true };
@@ -195,10 +200,13 @@ async function execute(name: Tool, args: unknown) {
           id: hash(idempotency_key).slice(0, 20),
           time: synced,
           commit: ctx.commit,
-          source: "agent report",
+          source: name === "start" ? "user task" : "agent report",
+          ...("progress" in fields ? { baseline: snapshot(ctx.commit) } : {}),
           state: "active",
           evidence: data.evidence.map(inspect),
         };
+        if (context().branch !== ctx.branch)
+          throw Error("Branch changed. Retry.");
         await board.append(item);
         upsert.run(id, JSON.stringify(item));
         return { id, synced };

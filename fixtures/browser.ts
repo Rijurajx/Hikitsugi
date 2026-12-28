@@ -104,10 +104,17 @@ try {
       idempotency_key: "ui",
       evidence: [{ path: "missing.json" }],
     });
+    fs.writeFileSync("unfinished.ts", "// work in progress");
     process.chdir(previous);
     await page.reload();
     await page
       .getByRole("heading", { name: "Dashboard fixture" })
+      .waitFor({ timeout: 5000 });
+    await page
+      .getByText("unfinished.ts", { exact: true })
+      .waitFor({ timeout: 5000 });
+    await page
+      .getByText(/Test outcomes are unknown/)
       .waitFor({ timeout: 5000 });
     await page.getByRole("button", { name: "Review", exact: true }).click();
     await page.getByLabel("Review action").selectOption("invalidated");

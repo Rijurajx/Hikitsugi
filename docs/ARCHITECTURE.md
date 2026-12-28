@@ -10,6 +10,10 @@ Blackboard is authoritative for reports. SQLite holds evidence copies, local rev
 
 ## Applicability
 
+Under the branch lock, flush a validated record to a temporary file and rename it to pending.json before calling bb_add_entries. On restart, check the board by ID, publish only missing records and clear the pending file after readback. An interruption before the rename leaves the previous checkpoint as the recovery point. The fixture kills disposable processes at both write boundaries and between saves.
+
+Each checkpoint captures a bounded baseline relative to its commit. On resume compare fingerprints of working changes against that same commit, including eligible untracked files. A missing commit or truncated comparison requires manual inspection. Recovery observations are separate from evidence warnings. A changed file alone cannot establish progress.
+
 Links go from advice to prerequisites. A breadth-first walk checks each reachable ID once, limiting paths to 16 records. Missing, changed, conflicting or inactive prerequisites require review. conflicts_with is explicit. No inference over prose. Recompute fingerprints from checked-out bytes, including staged content present on disk. A staged version subsequently replaced in the working tree is not evaluated separately. Whole-file hashes are deliberately conservative. Confirmation refreshes a baseline, while independent dependent claims still require their prerequisites.
 
 Scope precedes ranking. Task match, file overlap, active state and evidence presence increase priority. Newer board entries win ties. Budget counts serialized characters divided by four approximately. Critical warnings and IDs are retained even over budget. The dashboard uses a loopback bearer capability and React text rendering. Static generation reads only listed public inputs.
