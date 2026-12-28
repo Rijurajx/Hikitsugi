@@ -8,4 +8,4 @@
 
 ## Submission
 
-Continuum gives developers switching agents a local, evidence-aware handover. Stateful Swarms Blackboard carries the checkpoint between sessions. Continuum checks the exact configuration a decision relied on and traces a change to the advice worth revisiting. The offline fixture demonstrates recovery, retesting and explicit human review.
+Hikitsugi gives developers switching agents a local, evidence-aware handover. Stateful Swarms Blackboard carries the checkpoint between sessions. Hikitsugi checks the exact configuration a decision relied on and traces a change to the advice worth revisiting. The offline fixture demonstrates recovery, retesting and explicit human review.

@@ -111,7 +111,7 @@ export function monitorChanges() {
     } catch {
       if (!reported)
         console.error(
-          "Automatic checkpoint unavailable. Check continuum status. Retrying.",
+          "Automatic checkpoint unavailable. Check hikitsugi status. Retrying.",
         );
       reported = true;
     } finally {
@@ -137,14 +137,14 @@ export function guard(dir: string) {
       if (e.isSymbolicLink()) throw Error("Refusing linked storage");
 }
 async function execute(name: Tool, args: unknown) {
-  guard(".continuum");
+  guard(".hikitsugi");
   if (
-    git("ls-files", "--", ".continuum") ||
-    !optionalGit("check-ignore", "--", ".continuum/ready")
+    git("ls-files", "--", ".hikitsugi") ||
+    !optionalGit("check-ignore", "--", ".hikitsugi/ready")
   )
     throw Error("Private directory exposed. Check Git excludes and run init.");
-  if (!fs.existsSync(".continuum/ready"))
-    throw Error("Run continuum init first");
+  if (!fs.existsSync(".hikitsugi/ready"))
+    throw Error("Run hikitsugi init first");
   const ctx = context();
   fs.mkdirSync(ctx.dir, { recursive: true, mode: 0o700 });
   const db = index(ctx.dir);

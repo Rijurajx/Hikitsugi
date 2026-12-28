@@ -8,7 +8,7 @@ import { run } from "../packages/cli/service.ts";
 
 const root = process.cwd();
 const cli = path.resolve("packages/cli/dist/main.js");
-const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "continuum-paths-"));
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hikitsugi-paths-"));
 process.chdir(cwd);
 process.env.HOME = cwd;
 const write = (file: string, body = "synthetic") => {
@@ -177,11 +177,11 @@ try {
     next_step: "Inspect storage",
     idempotency_key: "private",
   });
-  for (const file of fs.readdirSync(".continuum", {
+  for (const file of fs.readdirSync(".hikitsugi", {
     recursive: true,
     encoding: "utf8",
   })) {
-    const target = path.join(".continuum", file);
+    const target = path.join(".hikitsugi", file);
     if (fs.statSync(target).isFile())
       assert(
         !/api-token|large\.txt|\.env|PLANTED_VALUE/.test(

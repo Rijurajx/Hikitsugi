@@ -26,7 +26,7 @@ export function context() {
   return {
     branch,
     commit,
-    dir: path.resolve(".continuum", hash(branch)),
+    dir: path.resolve(".hikitsugi", hash(branch)),
     changes: git("status", "--porcelain", "-uno")
       .split("\n")
       .filter(Boolean)

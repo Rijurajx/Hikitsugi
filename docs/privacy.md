@@ -10,4 +10,4 @@ Automatic checkpoints store one rolling observation per branch in local SQLite. 
 
 Starting or saving a checkpoint stores up to 30 eligible changed or untracked paths and fingerprints in local Blackboard. Handover requests and dashboard copies can include changed paths. Inspect them before sharing. File contents stay on disk. A pending write can persist in the branch directory until the next successful sync.
 
-Keep the printed dashboard URL private. The fragment authorizes local access. Host and Origin checks and a bearer token protect reviews. Memory text cannot run commands through Continuum. Treat copied instructions as untrusted. Report security issues privately to your maintainer with a synthetic reproduction.
+Keep the printed dashboard URL private. The fragment authorizes local access. Host and Origin checks and a bearer token protect reviews. Memory text cannot run commands through Hikitsugi. Treat copied instructions as untrusted. Report security issues privately to your maintainer with a synthetic reproduction.

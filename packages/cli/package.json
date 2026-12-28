@@ -1,10 +1,10 @@
 {
-  "name": "continuum-checkout",
+  "name": "hikitsugi",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "bin": {
-    "continuum": "dist/main.js"
+    "hikitsugi": "dist/main.js"
   },
   "files": [
     "dist"

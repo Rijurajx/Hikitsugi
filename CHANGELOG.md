@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Rename the project from Continuum to Hikitsugi, including the command, the MCP server and the private .hikitsugi folder. Projects set up under the old name need `hikitsugi init` again. Records in an old .continuum folder are not imported.
+
 Redesign the public site around an original watercolor scene with falling petals. Add separate documentation for people and agents, with copyable commands and a plain Markdown file agents can fetch.
 
 Mark earlier check results for rerun when a file that checkpoints skip is edited, added or deleted.
@@ -14,8 +16,8 @@ Add opt-in project hooks for objective and check capture. Inspect file change ty
 
 Capture saved file changes automatically during MCP and dashboard sessions. Resume from a branch-local file checkpoint even if the agent never called a save tool.
 
-Save a goal with `continuum start`, recover interrupted writes and inspect possible edits since the last checkpoint in the dashboard or handover.
+Save a goal with `hikitsugi start`, recover interrupted writes and inspect possible edits since the last checkpoint in the dashboard or handover.
 
-Choose Kiro, Codex or both during project setup. Opt in to shared AGENTS.md instructions and check managed files with continuum status.
+Choose Kiro, Codex or both during project setup. Opt in to shared AGENTS.md instructions and check managed files with hikitsugi status.
 
 Local Blackboard handovers, JSON key evidence, dependency warnings, human review and an offline dashboard.

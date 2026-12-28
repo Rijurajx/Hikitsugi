@@ -55,7 +55,7 @@ function Dashboard() {
       copy(false);
     } catch {
       fail(
-        "Offline or session expired. Check continuum status and reopen the dashboard.",
+        "Offline or session expired. Check hikitsugi status and reopen the dashboard.",
       );
     }
   }
@@ -109,7 +109,7 @@ function Dashboard() {
   return (
     <>
       <nav>
-        Continuum / {status.branch}
+        Hikitsugi / {status.branch}
         <button onClick={() => refresh()}>Refresh</button>
       </nav>
       <small>
@@ -229,15 +229,15 @@ function Dashboard() {
           <h3>Continue in another agent</h3>
           <p>{status.integration}</p>
           <p>
-            Continuum checks saved files every five seconds while the dashboard
+            Hikitsugi checks saved files every five seconds while the dashboard
             or MCP server is running. Refresh to see changes.
           </p>
           <pre>
-            Use Continuum to continue where we left off. Inspect the automatic
+            Use Hikitsugi to continue where we left off. Inspect the automatic
             checkpoint and verify the changes.
           </pre>
           <p>
-            Open the same checkout and branch. Use <code>continuum start</code>{" "}
+            Open the same checkout and branch. Use <code>hikitsugi start</code>{" "}
             to add a goal when needed.
           </p>
         </section>

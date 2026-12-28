@@ -18,7 +18,7 @@ Run `node fixtures/hooks.ts` after building to exercise generated command adapte
 
 ## Remaining
 
-Project setup now supports `continuum init --both --instructions`. Codex MCP configuration lookup selected the correct root in two isolated trusted projects. The live test above used inline Codex settings. Confirm instruction pickup and tool invocation in both IDEs separately.
+Project setup now supports `hikitsugi init --both --instructions`. Codex MCP configuration lookup selected the correct root in two isolated trusted projects. The live test above used inline Codex settings. Confirm instruction pickup and tool invocation in both IDEs separately.
 
 The [live CLI handover](live-handover.md) passed with Kiro CLI 3.14.0 v2 and Codex CLI 0.180.0-alpha.5.1. Three linked records recovered with an empty index. The changed flag triggered three warnings. Test IDE clients next. Other platforms, remote IRYS services, registry publication and deployment remain unverified. Preserve the existing MIT license.
 

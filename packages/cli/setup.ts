@@ -75,13 +75,13 @@ function uninstall(flags: string[]) {
     );
     if (apply && ownership === "managed") {
       fs.unlinkSync(file);
-      fs.unlinkSync(".continuum/" + name);
+      fs.unlinkSync(".hikitsugi/" + name);
     }
   }
   if (!apply) console.log("Preview only. Use --apply to remove managed files.");
   if (apply && flags.includes("--erase") && flags.includes("--confirm")) {
-    fs.rmSync(".continuum", { recursive: true, force: true });
-    console.log("Removed .continuum for all branches.");
+    fs.rmSync(".hikitsugi", { recursive: true, force: true });
+    console.log("Removed .hikitsugi for all branches.");
   } else
     console.log("Memory retained. Erasure requires --apply --erase --confirm.");
 }
@@ -101,19 +101,19 @@ function exclude(files: string[]) {
     .filter((pattern) => !lines.includes(pattern));
   if (additions.length)
     fs.appendFileSync(file, "\n" + additions.join("\n") + "\n");
-  if (!optionalGit("check-ignore", "--", ".continuum/ready"))
+  if (!optionalGit("check-ignore", "--", ".hikitsugi/ready"))
     throw Error("Git exclusion failed. Check .gitignore overrides.");
 }
 
 export async function setup(cmd: string, flags: string[]) {
-  if (git("ls-files", "--", ".continuum"))
-    throw Error("Private files tracked. Untrack .continuum before setup.");
+  if (git("ls-files", "--", ".hikitsugi"))
+    throw Error("Private files tracked. Untrack .hikitsugi before setup.");
   if (cmd === "uninstall") return uninstall(flags);
   const clients = [".kiro", ".codex"].filter((name) =>
     fs.existsSync(path.join(os.homedir(), name)),
   );
   console.log(
-    "Local Blackboard and SQLite in .continuum/ · Git info/exclude · detected home folders:",
+    "Local Blackboard and SQLite in .hikitsugi/ · Git info/exclude · detected home folders:",
     clients.join(", ") || "none",
   );
   const content = snippets();
@@ -158,11 +158,11 @@ export async function setup(cmd: string, flags: string[]) {
   }
   if (flags.includes("--dry-run")) return;
   exclude([
-    ".continuum/",
+    ".hikitsugi/",
     ...create.filter((n) => n !== "instructions").map((n) => targets[n]),
   ]);
-  fs.mkdirSync(".continuum", { recursive: true });
-  fs.writeFileSync(".continuum/ready", "1");
+  fs.mkdirSync(".hikitsugi", { recursive: true });
+  fs.writeFileSync(".hikitsugi/ready", "1");
   await run("status");
   for (const name of create) {
     const file = targets[name];
@@ -176,13 +176,13 @@ export async function setup(cmd: string, flags: string[]) {
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content[name], { flag: "wx" });
-    fs.writeFileSync(".continuum/" + name, hash(content[name]));
+    fs.writeFileSync(".hikitsugi/" + name, hash(content[name]));
   }
   if (selected.includes("codex"))
     console.log(
-      "Codex loads project configuration in trusted checkouts. Check for an older global continuum entry.",
+      "Codex loads project configuration in trusted checkouts. Check for an older global hikitsugi entry.",
     );
   console.log(
-    "Blackboard connected. Restart configured clients and ask “Use Continuum to continue where we left off.” Run continuum status to inspect setup.",
+    "Blackboard connected. Restart configured clients and ask “Use Hikitsugi to continue where we left off.” Run hikitsugi status to inspect setup.",
   );
 }

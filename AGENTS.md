@@ -1,4 +1,4 @@
-# Continuum maintainers
+# Hikitsugi maintainers
 
 Use Node from .node-version and the root packageManager pin. Install with pnpm install --frozen-lockfile. Keep one lockfile.
 

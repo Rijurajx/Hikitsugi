@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "continuum-ui-"));
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hikitsugi-ui-"));
 const cli = path.resolve("packages/cli/dist/main.js");
 const options = { cwd, env: { ...process.env, HOME: cwd } };
 execFileSync("git", ["init", "-b", "main"], options);
@@ -72,7 +72,7 @@ try {
           );
           if (!route && colorScheme === "light")
             await page.screenshot({
-              path: path.join(os.tmpdir(), "continuum-" + width + ".png"),
+              path: path.join(os.tmpdir(), "hikitsugi-" + width + ".png"),
             });
           if (route === "demo/") {
             await page.locator("[data-step] button").first().focus();

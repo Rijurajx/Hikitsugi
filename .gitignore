@@ -1,5 +1,5 @@
 node_modules/
 dist/
-.continuum/
+.hikitsugi/
 *.tgz
 .DS_Store

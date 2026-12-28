@@ -56,7 +56,7 @@
       "stale": false
     },
     {
-      "method": "continuum",
+      "method": "hikitsugi",
       "ms": 165.23,
       "bytes": 2850,
       "decisions": 2,

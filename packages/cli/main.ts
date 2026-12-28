@@ -26,7 +26,7 @@ async function main() {
   ) {
     console.log(
       Object.entries(commands)
-        .map(([key, value]) => "continuum " + key + "   " + value)
+        .map(([key, value]) => "hikitsugi " + key + "   " + value)
         .join("\n"),
     );
     return;
@@ -47,12 +47,12 @@ async function main() {
     return;
   }
   if (cmd === "init" || cmd === "uninstall") {
-    guard(".continuum");
+    guard(".hikitsugi");
     return setup(cmd, flags);
   }
   if (cmd === "mcp") {
     const server = new Server(
-      { name: "continuum", version: pkg.version },
+      { name: "hikitsugi", version: pkg.version },
       { capabilities: { tools: {} } },
     );
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -104,7 +104,7 @@ async function main() {
       (flags.length !== 1 &&
         (option !== "--next" || !next || flags.length !== 3))
     )
-      throw Error('Usage: continuum start "Task" [--next "First step"]');
+      throw Error('Usage: hikitsugi start "Task" [--next "First step"]');
     const result = await run("start", {
       task,
       progress: "Task started. No results reported yet.",
@@ -144,7 +144,7 @@ async function main() {
   );
   if (cmd === "export") {
     const body = flags.includes("--markdown")
-      ? "# Continuum handover\n\n" +
+      ? "# Hikitsugi handover\n\n" +
         json
           .split("\n")
           .map((line) => "    " + line)
@@ -197,7 +197,7 @@ async function main() {
 }
 main().catch((error) => {
   if (cmd === "hook") {
-    console.error("Continuum skipped an unavailable or malformed event.");
+    console.error("Hikitsugi skipped an unavailable or malformed event.");
     return;
   }
   console.error(error.message);

@@ -1,4 +1,4 @@
-name: Verify Continuum
+name: Verify Hikitsugi
 on: [push, pull_request]
 permissions:
   contents: read

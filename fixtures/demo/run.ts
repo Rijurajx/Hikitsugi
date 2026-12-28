@@ -19,7 +19,7 @@ import { run } from "../../packages/cli/service.ts";
 import { createRequire } from "node:module";
 const root = process.cwd();
 const cli = path.resolve("packages/cli/dist/main.js");
-const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "continuum-"));
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hikitsugi-"));
 process.chdir(cwd);
 process.env.HOME = cwd;
 git("init", "-b", "main");
@@ -104,7 +104,7 @@ fs.writeFileSync(prior, "existing edit");
 fs.writeFileSync(".gitignore", "ignored.txt\n");
 const journal = path.join(context().dir, "pending.json");
 for (const phase of ["before", "after"]) {
-  const hook = path.join(cwd, ".continuum", "interrupt.mjs");
+  const hook = path.join(cwd, ".hikitsugi", "interrupt.mjs");
   fs.writeFileSync(
     hook,
     `
@@ -290,7 +290,7 @@ const samples = [];
 for (const [method, get] of Object.entries({
   repository: () => fs.readFileSync("config.json", "utf8"),
   summary: () => JSON.stringify(checkpoint),
-  continuum: async () => JSON.stringify(await b.call("get_handover")),
+  hikitsugi: async () => JSON.stringify(await b.call("get_handover")),
 })) {
   const start = performance.now();
   const body = await get();

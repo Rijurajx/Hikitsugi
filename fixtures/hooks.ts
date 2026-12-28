@@ -9,13 +9,13 @@ import { run } from "../packages/cli/service.ts";
 
 const root = process.cwd();
 const cli = path.resolve("packages/cli/dist/main.js");
-const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "continuum's hook test-"));
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hikitsugi's hook test-"));
 process.chdir(cwd);
 process.env.HOME = cwd;
 const command = (...args: string[]) =>
   execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 const codex = ".codex/hooks.json",
-  kiro = ".kiro/hooks/continuum.json";
+  kiro = ".kiro/hooks/hikitsugi.json";
 const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
 const status = () => JSON.parse(command("status", "--json"));
 try {

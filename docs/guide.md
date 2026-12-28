@@ -1,19 +1,19 @@
-Run `continuum init` in each checkout. Choose `kiro`, `codex`, `both` or `manual`. Add a plus sign to a client choice to request a shared AGENTS.md. Press Enter for manual setup. Without a terminal the default is manual.
+Run `hikitsugi init` in each checkout. Choose `kiro`, `codex`, `both` or `manual`. Add a plus sign to a client choice to request a shared AGENTS.md. Press Enter for manual setup. Without a terminal the default is manual.
 
 For a scripted setup, preview the files and then apply the same selection.
 
 ```sh
-continuum init --both --instructions --dry-run
-continuum init --both --instructions
-continuum status
+hikitsugi init --both --instructions --dry-run
+hikitsugi init --both --instructions
+hikitsugi status
 ```
 
-Use `--kiro` or `--codex` separately for one client. Generated .kiro/settings/mcp.json and .codex/config.toml use absolute paths and local Git exclusions. AGENTS.md is visible to Git. Review it before sharing. Existing files require manual merge using the printed snippets. Copy only the Continuum entry into an existing config. Status reports file ownership and edits. Verify an actual connection by requesting a checkpoint ID.
+Use `--kiro` or `--codex` separately for one client. Generated .kiro/settings/mcp.json and .codex/config.toml use absolute paths and local Git exclusions. AGENTS.md is visible to Git. Review it before sharing. Existing files require manual merge using the printed snippets. Copy only the Hikitsugi entry into an existing config. Status reports file ownership and edits. Verify an actual connection by requesting a checkpoint ID.
 
-Codex loads project settings only in trusted checkouts. If you previously added a global server, inspect `codex mcp get continuum` outside the project for stale paths. Check again inside each trusted project and verify the --root argument. See [Kiro configuration](https://kiro.dev/docs/mcp/configuration/) and [Codex project settings](https://developers.openai.com/codex/mcp/). The manual Codex entry looks like this.
+Codex loads project settings only in trusted checkouts. If you previously added a global server, inspect `codex mcp get hikitsugi` outside the project for stale paths. Check again inside each trusted project and verify the --root argument. See [Kiro configuration](https://kiro.dev/docs/mcp/configuration/) and [Codex project settings](https://developers.openai.com/codex/mcp/). The manual Codex entry looks like this.
 
 ```toml
-[mcp_servers.continuum]
+[mcp_servers.hikitsugi]
 command = "/absolute/path/to/node"
 args = ["/absolute/path/to/dist/main.js", "mcp", "--root", "/absolute/path/to/checkout"]
 ```
@@ -23,22 +23,22 @@ args = ["/absolute/path/to/dist/main.js", "mcp", "--root", "/absolute/path/to/ch
 From a trusted checkout on macOS or Linux, preview the generated hooks and opt in for the clients you use.
 
 ```sh
-continuum init --both --hooks --dry-run
-continuum init --both --hooks
+hikitsugi init --both --hooks --dry-run
+hikitsugi init --both --hooks
 ```
 
-Use `--codex` or `--kiro` instead of `--both` to select one. Review .codex/hooks.json in Codex with `/hooks` and trust the generated commands. Kiro CLI V3 uses .kiro/hooks/continuum.json. Restart the client and check the project’s hook permissions. Preserve existing hooks by merging the printed entries. See [Codex hook trust](https://developers.openai.com/codex/hooks/) and [Kiro hook definitions](https://kiro.dev/docs/hooks/).
+Use `--codex` or `--kiro` instead of `--both` to select one. Review .codex/hooks.json in Codex with `/hooks` and trust the generated commands. Kiro CLI V3 uses .kiro/hooks/hikitsugi.json. Restart the client and check the project’s hook permissions. Preserve existing hooks by merging the printed entries. See [Codex hook trust](https://developers.openai.com/codex/hooks/) and [Kiro hook definitions](https://kiro.dev/docs/hooks/).
 
-Try “Implement queue retries” and have the agent run `pnpm test`. Open the dashboard or run `continuum status` to check observed activity. The next client can retrieve it through `get_handover`. Codex CLI 0.180.0-alpha.5.1 and Kiro CLI 3.14.0 V3 delivered both hooks in a disposable checkout. Codex supplied output text for `node --test`. Kiro supplied a structured exit code. Confirm the check timestamp advances when the client reports a rerun. See the [live hook report](https://github.com/Rijurajx/continuum/blob/main/docs/live-hooks.md).
+Try “Implement queue retries” and have the agent run `pnpm test`. Open the dashboard or run `hikitsugi status` to check observed activity. The next client can retrieve it through `get_handover`. Codex CLI 0.180.0-alpha.5.1 and Kiro CLI 3.14.0 V3 delivered both hooks in a disposable checkout. Codex supplied output text for `node --test`. Kiro supplied a structured exit code. Confirm the check timestamp advances when the client reports a rerun. See the [live hook report](https://github.com/Rijurajx/hikitsugi/blob/main/docs/live-hooks.md).
 
 - Prompt capture recognizes a short first line or sentence starting with a task verb such as “Build”, “Implement” or “Fix”. Follow-ups such as “Continue” leave the earlier objective in place.
 - Post-tool capture recognizes simple commands such as `npm test`, `pnpm check`, `node --test`, `pytest`, `go test ./...` and `cargo test`. Compound shell commands and arbitrary arguments are skipped. Commands executed outside the hooked client are invisible.
-- An exit code of zero after a failure in the same directory indicates a passing rerun. Investigate the diff to determine the cause. File changes trigger a recheck suggestion, including edits to files a checkpoint skips. Files ignored by Git are not monitored, so rerun checks after changing an ignored .env. For `node --test`, a complete Node spec or TAP summary can establish a reported test result when the client omits exit metadata. Continuum labels that evidence “test report” and leaves the exit code empty. Incomplete, multiple and skipped-only summaries remain unknown.
+- An exit code of zero after a failure in the same directory indicates a passing rerun. Investigate the diff to determine the cause. File changes trigger a recheck suggestion, including edits to files a checkpoint skips. Files ignored by Git are not monitored, so rerun checks after changing an ignored .env. For `node --test`, a complete Node spec or TAP summary can establish a reported test result when the client omits exit metadata. Hikitsugi labels that evidence “test report” and leaves the exit code empty. Incomplete, multiple and skipped-only summaries remain unknown.
 - The latest recognized objective scopes the displayed checks for that branch. Parallel tasks can overlap. Explicit checkpoints preserve confirmed goals and decisions. A successful observed Git switch records when the branch was selected.
 
 ### Headless Kiro
 
-For the live CLI test we used Kiro CLI 3.14.0 with `--no-interactive --require-mcp-startup --agent-engine v2 --trust-tools=@continuum` inside a trusted synthetic checkout. Check each tool result. The default engine returned exit zero even when it denied the writes. See the [live handover report](https://github.com/Rijurajx/continuum/blob/main/docs/live-handover.md).
+For the live CLI test we used Kiro CLI 3.14.0 with `--no-interactive --require-mcp-startup --agent-engine v2 --trust-tools=@hikitsugi` inside a trusted synthetic checkout. Check each tool result. The default engine returned exit zero even when it denied the writes. See the [live handover report](https://github.com/Rijurajx/hikitsugi/blob/main/docs/live-handover.md).
 
 ### Headless Codex
 
@@ -49,7 +49,7 @@ enabled_tools = ["get_handover"]
 tools.get_handover.approval_mode = "approve"
 ```
 
-Use `codex exec --ephemeral --sandbox read-only "Call continuum get_handover and report the goal, next action and evidence warnings."` See [Codex tool approval settings](https://developers.openai.com/codex/config-reference/).
+Use `codex exec --ephemeral --sandbox read-only "Call hikitsugi get_handover and report the goal, next action and evidence warnings."` See [Codex tool approval settings](https://developers.openai.com/codex/config-reference/).
 
 ## Daily use
 
@@ -64,19 +64,19 @@ Verify unreported work. Add explicit context for decisions and tests.
 
 ## Resume after an interruption
 
-Continuum records file changes automatically while an MCP client keeps the server running or the dashboard server is open. It checks every five seconds. Run `continuum status`, refresh the dashboard or request `get_handover` to catch up immediately. These reads also catch changes still on disk after a crash. No agent save call is required.
+Hikitsugi records file changes automatically while an MCP client keeps the server running or the dashboard server is open. It checks every five seconds. Run `hikitsugi status`, refresh the dashboard or request `get_handover` to catch up immediately. These reads also catch changes still on disk after a crash. No agent save call is required.
 
 Look for `automatic.savedAt`, `automatic.files`, `automatic.commit` and `automatic.partial`. This rolling observation covers the branch, including work by other tools. Verify the diff before continuing. `partial` is true whenever a changed file was left out, such as a dotfile, a file over 256 KiB, a sensitive-looking name or anything past the 30-file limit. Check Git for the additional files. Changes made and reverted between checks can be missed.
 
 Optionally record the goal and next step once at the start of a task.
 
 ```sh
-continuum start "Deliver background jobs" --next "Test queue retries"
+hikitsugi start "Deliver background jobs" --next "Test queue retries"
 ```
 
-If credits run out, open the same branch and checkout. Run `continuum status` or ask the next agent to call `get_handover`. The dashboard also shows the time of the last checkpoint and possible edits since then. The `recovery` field includes the saved ID, timestamp, file list and a partial comparison flag. Check the diff and rerun relevant tests. Use `save_checkpoint` to record confirmed progress and establish the next comparison point. Repeating `start` creates another starting checkpoint.
+If credits run out, open the same branch and checkout. Run `hikitsugi status` or ask the next agent to call `get_handover`. The dashboard also shows the time of the last checkpoint and possible edits since then. The `recovery` field includes the saved ID, timestamp, file list and a partial comparison flag. Check the diff and rerun relevant tests. Use `save_checkpoint` to record confirmed progress and establish the next comparison point. Repeating `start` creates another starting checkpoint.
 
-Agents decide when to call tools. Existing AGENTS.md owners can run `continuum init --instructions --dry-run` and merge the suggested instructions. It cannot reconstruct private chats, unsaved buffers or unreported test outcomes. Earlier checkpoints without file fingerprints show a partial comparison.
+Agents decide when to call tools. Existing AGENTS.md owners can run `hikitsugi init --instructions --dry-run` and merge the suggested instructions. It cannot reconstruct private chats, unsaved buffers or unreported test outcomes. Earlier checkpoints without file fingerprints show a partial comparison.
 
 ## Tool examples
 
@@ -116,8 +116,8 @@ Active means applicable according to the current report. Suspect means investiga
 
 ## Export and removal
 
-Preview with `continuum export --markdown`. Add `--out handover.md` for a new file or omit --markdown for JSON. Inspect before sharing. Preview uninstall with `continuum uninstall` then add `--apply` to remove the unchanged owned integration. Local exclusions stay. Adding both `--erase --confirm` with --apply permanently removes the entire checkout's .continuum including every branch.
+Preview with `hikitsugi export --markdown`. Add `--out handover.md` for a new file or omit --markdown for JSON. Inspect before sharing. Preview uninstall with `hikitsugi uninstall` then add `--apply` to remove the unchanged owned integration. Local exclusions stay. Adding both `--erase --confirm` with --apply permanently removes the entire checkout's .hikitsugi including every branch.
 
 ## Troubleshooting
 
-Use Node 24.15.0. Run init again after interrupted setup. If the board fails, check installation, permissions and disk space. Close writers before copying the entire .continuum for backup or restoring into the same checkout. Preserve SQLite for local reviews. If the dashboard expires after 30 minutes, reopen it. If flags appear unavailable, check exact top-level JSON keys, ignore rules and file size.
+Use Node 24.15.0. Run init again after interrupted setup. If the board fails, check installation, permissions and disk space. Close writers before copying the entire .hikitsugi for backup or restoring into the same checkout. Preserve SQLite for local reviews. If the dashboard expires after 30 minutes, reopen it. If flags appear unavailable, check exact top-level JSON keys, ignore rules and file size.

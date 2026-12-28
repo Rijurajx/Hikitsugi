@@ -35,7 +35,7 @@ const markdown = (file: string) =>
     .replaceAll("<table>", '<div class="table" tabindex="0"><table>')
     .replaceAll("</table>", "</table></div>");
 const start = markdown("docs/start.md").replaceAll(
-  "continuum-checkout-0.1.0.tgz",
+  "hikitsugi-0.1.0.tgz",
   project.package + "-" + project.version + ".tgz",
 );
 const links = {
@@ -83,13 +83,13 @@ const credit =
   '<a href="https://github.com/dl1683/irys-stateful-swarms">Stateful Swarms</a> · MIT · @iqidis/blackboard-mcp 0.2.4';
 const headline = "Switch coding agents without starting over.";
 const description =
-  "Continuum keeps a local record of what you tried, why it failed and what changed since your last session.";
+  "Hikitsugi keeps a local record of what you tried, why it failed and what changed since your last session.";
 const domain = project.domain ? new URL(project.domain).origin : "";
 const agentGuide =
   (domain ||
     project.repository.replace("github.com", "raw.githubusercontent.com") +
       "/main/docs") + "/agents.md";
-const agentPrompt = `Read ${agentGuide} and set up Continuum in this project. Show me the preview before you change anything.`;
+const agentPrompt = `Read ${agentGuide} and set up Hikitsugi in this project. Show me the preview before you change anything.`;
 const clone = `git clone ${project.repository}.git`;
 const command = (text: string, label: string, wrap = false) =>
   `<div class="command${wrap ? " wrap" : ""}"><code tabindex="0">${escape(text)}</code><button data-copy aria-label="${label}">Copy</button></div>`;
@@ -127,18 +127,18 @@ function page(route: string, title: string, body: string) {
         `<a href="/${key && key + "/"}"${key === route ? ' aria-current="page"' : ""}>${name}</a>`,
     )
     .join("");
-  const wordmark = '<a class="wordmark" href="/">Continuum</a>';
+  const wordmark = '<a class="wordmark" href="/">Hikitsugi</a>';
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     dir + (route === "404" ? "/404.html" : "/index.html"),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Continuum</title><meta name="description" content="${description}"><meta name="theme-color" content="#f5f0de"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${domain}/sakura-1200.webp">${domain && route !== "404" ? "" : '<meta name="robots" content="noindex">'}<link rel="icon" href="/mark.svg"><link rel="preload" href="/playfair.woff2" as="font" type="font/woff2" crossorigin><link rel="alternate" type="text/markdown" href="/agents.md" title="Instructions for agents"><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body><canvas id="petals" aria-hidden="true"></canvas>${home ? body.replace("<!--top-->", `<header class="top"><h1 class="wordmark">Continuum</h1><nav aria-label="Main">${nav}</nav></header>`) : `<header class="top">${wordmark}<nav aria-label="Main">${nav}</nav></header><main class="reading">${body}</main>`}<footer class="${home ? "" : "painted"}">${home ? "" : scene}<nav aria-label="Footer"><a href="${project.repository}">GitHub</a><a href="/benchmarks/">Benchmarks</a><a href="/docs/#contribute">Contribute</a><a href="/docs/#security">Privacy</a><a href="/llms.txt">llms.txt</a></nav><small>${project.release} · v${project.version} · Built on ${credit}</small><button id="motion">Pause petals</button></footer></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Hikitsugi</title><meta name="description" content="${description}"><meta name="theme-color" content="#f5f0de"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${domain}/sakura-1200.webp">${domain && route !== "404" ? "" : '<meta name="robots" content="noindex">'}<link rel="icon" href="/mark.svg"><link rel="preload" href="/playfair.woff2" as="font" type="font/woff2" crossorigin><link rel="alternate" type="text/markdown" href="/agents.md" title="Instructions for agents"><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body><canvas id="petals" aria-hidden="true"></canvas>${home ? body.replace("<!--top-->", `<header class="top"><h1 class="wordmark">Hikitsugi</h1><nav aria-label="Main">${nav}</nav></header>`) : `<header class="top">${wordmark}<nav aria-label="Main">${nav}</nav></header><main class="reading">${body}</main>`}<footer class="${home ? "" : "painted"}">${home ? "" : scene}<nav aria-label="Footer"><a href="${project.repository}">GitHub</a><a href="/benchmarks/">Benchmarks</a><a href="/docs/#contribute">Contribute</a><a href="/docs/#security">Privacy</a><a href="/llms.txt">llms.txt</a></nav><small>${project.release} · v${project.version} · Built on ${credit}</small><button id="motion">Pause petals</button></footer></body></html>`,
   );
 }
 page(
   "",
   headline,
-  `<section class="hero"><!--top--><div class="intro"><p>${headline} Continuum remembers what you tried, what failed and what changed.</p><div class="actions">${command(clone, "Copy clone command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>Kiro and Codex share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
-<main><section class="band"><h2>Agents stop. The work carries on.</h2><p>Credits run out and sessions crash. The next agent opens the same branch and sees where things stand.</p><div class="columns"><section><h3>Resume the task</h3><p>See changed files, the last goal and the next step. Optional hooks add the latest test results.</p></section><section><h3>Catch stale advice</h3><p>When a setting changes, Continuum follows it back to every decision that relied on it.</p></section><section><h3>Keep it local</h3><p>Memory lives in your checkout. You review the evidence and decide what to retire.</p></section></div></section>
+  `<section class="hero"><!--top--><div class="intro"><p>${headline} Hikitsugi remembers what you tried, what failed and what changed.</p><div class="actions">${command(clone, "Copy clone command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>Kiro and Codex share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
+<main><section class="band"><h2>Agents stop. The work carries on.</h2><p>Hikitsugi (<span lang="ja">引き継ぎ</span>) is Japanese for handing work over. When credits run out or a session crashes, the next agent opens the same branch and sees where things stand.</p><div class="columns"><section><h3>Resume the task</h3><p>See changed files, the last goal and the next step. Optional hooks add the latest test results.</p></section><section><h3>Catch stale advice</h3><p>When a setting changes, Hikitsugi follows it back to every decision that relied on it.</p></section><section><h3>Keep it local</h3><p>Memory lives in your checkout. You review the evidence and decide what to retire.</p></section></div></section>
 <section class="band"><h2>Watch a handover</h2><p>One agent hits a failing test. Another picks up the work, and then the facts change.</p>${example}</section>
 <section class="band" id="start"><h2>Start here, or send your agent</h2><p>${project.clients}</p><div class="columns two"><section><h3>For people</h3><p>Clone the source, build it and set up your project in a few commands.</p>${command(clone, "Copy clone command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into Kiro, Codex or another agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
 );
@@ -156,7 +156,7 @@ page(
     `<h2 id="install">Installation</h2>${start}<h2 id="clients">Clients</h2><p>${project.clients} <a href="${project.repository}/blob/main/docs/live-handover.md">Live test results</a></p>${markdown("docs/guide.md")}<h2 id="commands">Commands</h2>${Object.entries(
       commands,
     )
-      .map(([cmd, help]) => `<h3>continuum ${cmd}</h3><p>${escape(help)}</p>`)
+      .map(([cmd, help]) => `<h3>hikitsugi ${cmd}</h3><p>${escape(help)}</p>`)
       .join("")}${markdown("docs/privacy.md")}${markdown("CONTRIBUTING.md")}`,
   )}`,
 );
@@ -188,7 +188,7 @@ page(
 );
 fs.writeFileSync(
   out + "/llms.txt",
-  `# Continuum\n\n> ${description}\n\n- [Instructions for agents](${agentGuide}): setup, tools and rules\n- [Source and guides](${project.repository})\n`,
+  `# Hikitsugi\n\n> ${description}\n\n- [Instructions for agents](${agentGuide}): setup, tools and rules\n- [Source and guides](${project.repository})\n`,
 );
 page("404", "Page missing", '<h1>Page missing</h1><a href="/">Return home</a>');
 fs.writeFileSync(

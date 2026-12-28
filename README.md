@@ -1,4 +1,6 @@
-# Continuum
+# Hikitsugi
+
+Hikitsugi (引き継ぎ) is Japanese for handing work over to the next person.
 
 Switch coding agents in the same checkout. Recover the last checkpoint and see which advice needs a retest.
 
@@ -23,26 +25,26 @@ Open the printed website URL and choose Demo. The test starts separate MCP clien
 ```sh
 pnpm build
 npm pack ./packages/cli
-npm install --global ./continuum-checkout-0.1.0.tgz
-continuum init
-continuum open --no-browser
+npm install --global ./hikitsugi-0.1.0.tgz
+hikitsugi init
+hikitsugi open --no-browser
 ```
 
-Run the final two commands in your target Git project. Enter `both+` for Kiro, Codex and optional shared instructions. Use `both` for client configuration alone. Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Continuum to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
+Run the final two commands in your target Git project. Enter `both+` for Kiro, Codex and optional shared instructions. Use `both` for client configuration alone. Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Hikitsugi to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
 
 ## Capture objectives and test results
 
-Opt in with `continuum init --both --hooks` in a trusted project. Review the commands in each client. Codex requires hook trust through `/hooks`. On supported events, `continuum status` shows the latest task objective, test failures, passing reruns and suggested next checks. Read the [hook setup and limitations](docs/guide.md#optional-objective-and-test-capture) and [live verification report](docs/live-hooks.md) before enabling prompt capture.
+Opt in with `hikitsugi init --both --hooks` in a trusted project. Review the commands in each client. Codex requires hook trust through `/hooks`. On supported events, `hikitsugi status` shows the latest task objective, test failures, passing reruns and suggested next checks. Read the [hook setup and limitations](docs/guide.md#optional-objective-and-test-capture) and [live verification report](docs/live-hooks.md) before enabling prompt capture.
 
 ## Protect work before credits run out
 
-Continuum automatically records saved file changes every five seconds while its MCP server or dashboard is open. A status or handover read catches up after sudden shutdowns. To include your objective and next step, optionally start a task before editing.
+Hikitsugi automatically records saved file changes every five seconds while its MCP server or dashboard is open. A status or handover read catches up after sudden shutdowns. To include your objective and next step, optionally start a task before editing.
 
 ```sh
-continuum start "Deliver background jobs" --next "Test queue retries"
+hikitsugi start "Deliver background jobs" --next "Test queue retries"
 ```
 
-If your session stops, run `continuum status` or ask the next agent to call `get_handover` in the same checkout and branch. Check the last reported step and inspect files changed since the checkpoint. Unsaved buffers and unreported test results remain unknown. The rolling file checkpoint is local to the checkout and branch. Explicit task reports stay in Blackboard.
+If your session stops, run `hikitsugi status` or ask the next agent to call `get_handover` in the same checkout and branch. Check the last reported step and inspect files changed since the checkpoint. Unsaved buffers and unreported test results remain unknown. The rolling file checkpoint is local to the checkout and branch. Explicit task reports stay in Blackboard.
 
 Setting this up with an agent? Point it at [docs/agents.md](docs/agents.md).
 

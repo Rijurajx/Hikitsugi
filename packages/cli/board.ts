@@ -6,7 +6,7 @@ import path from "node:path";
 import type { Item } from "../core/index.ts";
 
 export async function connect(dir: string) {
-  const client = new Client({ name: "continuum", version: "1" });
+  const client = new Client({ name: "hikitsugi", version: "1" });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
@@ -25,7 +25,7 @@ export async function connect(dir: string) {
   try {
     const boards = (await call("bb_list")).blackboards;
     const { blackboard_id } =
-      boards[0] ?? (await call("bb_create", { task: "Continuum v1" }));
+      boards[0] ?? (await call("bb_create", { task: "Hikitsugi v1" }));
     if (!/^[a-f0-9]{8}$/.test(blackboard_id) || boards.length > 1)
       throw Error("Unexpected Blackboard directory");
     async function read(): Promise<Item[]> {
