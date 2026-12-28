@@ -1,10 +1,7 @@
-Use Node 24.15.0 and pnpm 11.25.0 at the root of the source checkout. Hikitsugi is not on npm yet, so install it from this checkout.
+You need Git and Node 24.15.0 or later.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm build
-npm pack ./packages/cli
-npm install --global ./hikitsugi-0.1.0.tgz
+npm install --global hikitsugi
 hikitsugi --help
 ```
 
@@ -18,3 +15,11 @@ hikitsugi open
 ```
 
 Restart your clients in the same checkout. Edit and save a source file. Refresh the dashboard to see the automatic checkpoint. Ask your second agent to “Use Hikitsugi to continue where we left off.”
+
+To run unreleased changes, build from a checkout of the repository with pnpm 11.25.0.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+npm install --global "$(npm pack ./packages/cli)"
+```

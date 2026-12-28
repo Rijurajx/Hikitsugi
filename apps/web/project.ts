@@ -2,7 +2,7 @@ import pkg from "../../packages/cli/package.json" with { type: "json" };
 export const project = {
   version: pkg.version,
   package: pkg.name,
-  release: "Unreleased",
+  release: "On npm",
   repository: "https://github.com/Rijurajx/hikitsugi",
   domain: process.env.PUBLIC_DOMAIN,
   clients:

@@ -35,10 +35,7 @@ const markdown = (file: string) =>
     .parse(fs.readFileSync(file, "utf8"), { async: false })
     .replaceAll("<table>", '<div class="table" tabindex="0"><table>')
     .replaceAll("</table>", "</table></div>");
-const start = markdown("docs/start.md").replaceAll(
-  "hikitsugi-0.1.0.tgz",
-  project.package + "-" + project.version + ".tgz",
-);
+const start = markdown("docs/start.md");
 const links = {
   "": "Overview",
   demo: "Demo",
@@ -91,7 +88,7 @@ const agentGuide =
     project.repository.replace("github.com", "raw.githubusercontent.com") +
       "/main/docs") + "/agents.md";
 const agentPrompt = `Read ${agentGuide} and set up Hikitsugi in this project. Show me the preview before you change anything.`;
-const clone = `git clone ${project.repository}.git`;
+const install = `npm install --global ${project.package}`;
 const command = (text: string, label: string, wrap = false) =>
   `<div class="command${wrap ? " wrap" : ""}"><code tabindex="0">${escape(text)}</code><button data-copy aria-label="${label}">Copy</button></div>`;
 const scene =
@@ -148,11 +145,11 @@ function page(route: string, title: string, body: string) {
 page(
   "",
   headline,
-  `<section class="hero"><!--top--><div class="intro"><p>${headline} Hikitsugi remembers what you tried, what failed and what changed.</p><div class="actions">${command(clone, "Copy clone command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>All your agents share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
+  `<section class="hero"><!--top--><div class="intro"><p>${headline} Hikitsugi remembers what you tried, what failed and what changed.</p><div class="actions">${command(install, "Copy install command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>All your agents share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
 <main><section class="band"><h2>Agents stop. The work carries on.</h2><p>Hikitsugi (<span lang="ja">引き継ぎ</span>) is Japanese for handing work over. When credits run out or a session crashes, the next agent opens the same branch and sees where things stand.</p><div class="columns"><section><h3>Resume the task</h3><p>See changed files, the last goal and the next step. Optional hooks add the latest test results.</p></section><section><h3>Catch stale advice</h3><p>When a setting changes, Hikitsugi follows it back to every decision that relied on it.</p></section><section><h3>Keep it local</h3><p>Memory lives in your checkout. You review the evidence and decide what to retire.</p></section></div></section>
 <section class="band"><h2>Watch a handover</h2><p>One agent hits a failing test. Another picks up the work, and then the facts change.</p>${example}</section>
 <section class="band"><h2>Bring any agent</h2><p>Hikitsugi speaks MCP, the protocol coding agents already share. Set up the ones you use, and switch whenever you like.</p><ul class="agents">${agents}<li>Any MCP client<code>--manual</code></li></ul><p class="fine">${project.clients}</p></section>
-<section class="band" id="start"><h2>Start here, or send your agent</h2><p>Every command is ready to copy.</p><div class="columns two"><section><h3>For people</h3><p>Clone the source, build it and set up your project in a few commands.</p>${command(clone, "Copy clone command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into any coding agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
+<section class="band" id="start"><h2>Start here, or send your agent</h2><p>Every command is ready to copy.</p><div class="columns two"><section><h3>For people</h3><p>Install it once, then set up each project with one command.</p>${command(install, "Copy install command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into any coding agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
 );
 page(
   "demo",
@@ -164,7 +161,7 @@ const audience = (agents: boolean) =>
 page(
   "docs",
   "Documentation",
-  `<h1>Documentation</h1>${audience(false)}<div class="start"><p>Start by cloning the source.</p>${command(clone, "Copy clone command")}</div>${contents(
+  `<h1>Documentation</h1>${audience(false)}<div class="start"><p>Start by installing it from npm.</p>${command(install, "Copy install command")}</div>${contents(
     `<h2 id="install">Installation</h2>${start}<h2 id="clients">Clients</h2><p>${project.clients} <a href="${project.repository}/blob/main/docs/live-apps.md">Live test results</a></p>${markdown("docs/guide.md")}<h2 id="commands">Commands</h2>${Object.entries(
       commands,
     )

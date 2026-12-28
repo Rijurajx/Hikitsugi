@@ -41,6 +41,6 @@
     "zod": "^3.25.76"
   },
   "scripts": {
-    "prepublishOnly": "pnpm --workspace-root run cli"
+    "prepublishOnly": "cd ../.. && npm run cli"
   }
 }

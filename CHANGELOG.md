@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+First release on npm, 28 December 2026.
 
 Prepare the hikitsugi npm package with a README, license notices and project links.
 

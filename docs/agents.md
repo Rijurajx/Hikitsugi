@@ -4,15 +4,10 @@ You are a coding agent. Hikitsugi is a local MCP server that lets you resume wor
 
 ## Set up
 
-Ask the user before installing software or creating files in their project. Hikitsugi is unreleased, so it is built from source with Node 24.15.0 and pnpm 11.25.0.
+Ask the user before installing software or creating files in their project. Hikitsugi needs Git and Node 24.15.0 or later.
 
 ```sh
-git clone https://github.com/Rijurajx/hikitsugi.git
-cd hikitsugi
-pnpm install --frozen-lockfile
-pnpm build
-npm pack ./packages/cli
-npm install --global ./hikitsugi-0.1.0.tgz
+npm install --global hikitsugi
 ```
 
 Then move to the user's project. Preview first, show the user the files, and apply the same choice once they agree. Always pass a client flag, because the bare command waits for an answer in a terminal.
