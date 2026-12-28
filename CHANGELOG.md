@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Capture deep paths, bracketed routes and names such as tokenizer.ts in checkpoints. Mark a comparison partial whenever a changed file is skipped. Show long branch names instead of redacting them.
+
 Support complete Node test summaries when clients omit the exit code. Incomplete or ambiguous results remain unknown.
 
 Add opt-in project hooks for objective and check capture. Inspect file change types, branch selections, passing reruns and suggested next checks. Live CLI checks verified Kiro V3 exit metadata and Codex Node test summaries.

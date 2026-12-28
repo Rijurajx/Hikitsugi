@@ -66,7 +66,7 @@ Verify unreported work. Add explicit context for decisions and tests.
 
 Continuum records file changes automatically while an MCP client keeps the server running or the dashboard server is open. It checks every five seconds. Run `continuum status`, refresh the dashboard or request `get_handover` to catch up immediately. These reads also catch changes still on disk after a crash. No agent save call is required.
 
-Look for `automatic.savedAt`, `automatic.files`, `automatic.commit` and `automatic.partial`. This rolling observation covers the branch, including work by other tools. Verify the diff before continuing. If the comparison is partial, check Git for additional files. Changes made and reverted between checks can be missed.
+Look for `automatic.savedAt`, `automatic.files`, `automatic.commit` and `automatic.partial`. This rolling observation covers the branch, including work by other tools. Verify the diff before continuing. `partial` is true whenever a changed file was left out, such as a dotfile, a file over 256 KiB, a sensitive-looking name or anything past the 30-file limit. Check Git for the additional files. Changes made and reverted between checks can be missed.
 
 Optionally record the goal and next step once at the start of a task.
 

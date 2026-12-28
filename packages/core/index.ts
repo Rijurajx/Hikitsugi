@@ -31,7 +31,7 @@ export function context() {
       .split("\n")
       .filter(Boolean)
       .slice(0, 30)
-      .map(clean),
+      .map(cleanPath),
   };
 }
 export function clean(s: string) {
@@ -42,6 +42,16 @@ export function clean(s: string) {
       "[redacted]",
     )
     .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+}
+// Repo paths and branch names are not prose. Slashes, long words and names such
+// as task-queue-worker.ts are ordinary here, so match only credential shapes.
+export function cleanPath(s: string) {
+  return s
+    .replace(
+      /(?:password|api[_-]?key|token|secret|authorization)\s*["']?\s*[:=].*|(?<![a-z0-9])(?:sk-|ghp_|github_pat_|AKIA)[\w-]{8,}|[\w.+-]+@[a-z][\w-]*(?:\.[\w-]+)*\.[a-z]{2,}|(?=[a-z+=]*\d)[a-z0-9+=]{40,}/gi,
+      "[redacted]",
+    )
+    .replace(/[\x00-\x1f\x7f]/g, "");
 }
 export type Ref = { path: string; key?: string; fingerprint?: string };
 export type Item = {
@@ -105,7 +115,11 @@ export function snapshot(commit: string): Baseline {
       if (file) paths.set(file, paths.has(file) ? "modified" : "created");
     let candidates = 0;
     for (const [file, change] of paths) {
-      if (file.length > 180 || !eligiblePath(file)) continue;
+      // Report omissions without storing the names of excluded files.
+      if (file.length > 180 || !eligiblePath(file)) {
+        partial = true;
+        continue;
+      }
       if (files.length >= 30 || ++candidates > 100) {
         partial = true;
         break;
@@ -114,8 +128,9 @@ export function snapshot(commit: string): Baseline {
         const ref = inspect({ path: file });
         if (ref.fingerprint || !fs.lstatSync(file, { throwIfNoEntry: false }))
           files.push({ ...ref, change: ref.fingerprint ? change : "deleted" });
+        else partial = true;
       } catch {
-        continue;
+        partial = true;
       }
     }
   } catch {
@@ -222,8 +237,8 @@ function recovery(checkpoint: Item) {
 }
 function eligiblePath(file: string) {
   return !(
-    clean(file) !== file ||
-    !/^[\w/-][\w./ -]*$/.test(file) ||
+    cleanPath(file) !== file ||
+    !/^(?! )[\p{L}\p{M}\p{N}_ ./()[\]{}@+$~,-]+$/u.test(file) ||
     file
       .split("/")
       .some(
@@ -232,7 +247,9 @@ function eligiblePath(file: string) {
           p.startsWith(".") ||
           /^(node_modules|dist|build|vendor|coverage|target)$/i.test(p),
       ) ||
-    /secret|password|credential|token|\.pem|\.key|id_rsa/i.test(file)
+    /secret(?!ar)|password|credential|token(?!i[sz])|\.pem|\.key|id_rsa/i.test(
+      file,
+    )
   );
 }
 export function inspect({ path: file, key }: Ref): Ref {

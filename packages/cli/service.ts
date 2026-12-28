@@ -5,6 +5,7 @@ import {
   optionalGit,
   brief,
   clean,
+  cleanPath,
   context,
   evaluate,
   hash,
@@ -57,7 +58,10 @@ export const schemas = {
   }),
   get_handover: z.object({
     task: text.optional(),
-    files: z.array(text).max(20).optional(),
+    files: z
+      .array(z.string().trim().min(1).max(500).transform(cleanPath))
+      .max(20)
+      .optional(),
     budget: z.number().int().min(200).max(12000).optional(),
   }),
   search_memory: z.object({
@@ -189,7 +193,7 @@ async function execute(name: Tool, args: unknown) {
         if (name === "status")
           return {
             schema: 1,
-            branch: clean(ctx.branch),
+            branch: cleanPath(ctx.branch),
             commit: ctx.commit,
             changes: ctx.changes,
             synced,
@@ -207,7 +211,7 @@ async function execute(name: Tool, args: unknown) {
           automatic,
           activity: task && task !== observed?.goal ? undefined : observed,
           changes: ctx.changes,
-          branch: clean(ctx.branch),
+          branch: cleanPath(ctx.branch),
           synced,
         };
       }
