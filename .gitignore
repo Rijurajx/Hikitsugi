@@ -2,3 +2,4 @@ node_modules/
 dist/
 .continuum/
 *.tgz
+.DS_Store
