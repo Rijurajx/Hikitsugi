@@ -30,6 +30,10 @@ continuum open --no-browser
 
 Run the final two commands in your target Git project. Enter `both+` for Kiro, Codex and optional shared instructions. Use `both` for client configuration alone. Existing files get manual merge snippets. Restart the clients in the same trusted checkout and branch. Work normally in the first agent, then ask the second to “Use Continuum to continue where we left off.” Keep the printed session link private. Stop with Ctrl+C. For the public site alone use `pnpm web` and `pnpm preview`.
 
+## Capture objectives and test results
+
+Opt in with `continuum init --both --hooks` in a trusted project. Review the commands in each client. Codex requires hook trust through `/hooks`. On supported events, `continuum status` shows the latest task objective, test failures, passing reruns and suggested next checks. Read the [hook setup and limitations](docs/guide.md#optional-objective-and-test-capture) and [live verification report](docs/live-hooks.md) before enabling prompt capture.
+
 ## Protect work before credits run out
 
 Continuum automatically records saved file changes every five seconds while its MCP server or dashboard is open. A status or handover read catches up after sudden shutdowns. To include your objective and next step, optionally start a task before editing.

@@ -7,5 +7,7 @@
 - [x] Project-scoped setup for both clients and opt-in shared instructions
 - [x] Recover interrupted saves and surface unverified changes after abrupt session loss
 - [x] Automatic branch-local file checkpoints with crash catch-up and simultaneous clients
+- [x] Optional objective capture, command outcomes, file change types and next-step suggestions
+- [x] Live lifecycle hook delivery in Codex and Kiro CLI V3
 - [ ] IDE clients and additional platforms
 - [ ] Owner release decisions

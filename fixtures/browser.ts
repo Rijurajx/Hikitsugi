@@ -105,6 +105,7 @@ try {
       evidence: [{ path: "missing.json" }],
     });
     fs.writeFileSync("unfinished.ts", "// work in progress");
+    await run("hook", { client: "codex", goal: "Investigate the queue" });
     process.chdir(previous);
     await page.reload();
     await page
@@ -120,6 +121,7 @@ try {
     await page
       .getByText(/Test outcomes are unknown/)
       .waitFor({ timeout: 5000 });
+    await page.getByText(/Investigate the queue/).waitFor({ timeout: 5000 });
     await page.getByRole("button", { name: "Review", exact: true }).click();
     await page.getByLabel("Review action").selectOption("invalidated");
     await page.getByLabel("Review reason").fill("Fixture disproved");

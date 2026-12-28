@@ -18,6 +18,24 @@ command = "/absolute/path/to/node"
 args = ["/absolute/path/to/dist/main.js", "mcp", "--root", "/absolute/path/to/checkout"]
 ```
 
+### Optional objective and test capture
+
+From a trusted checkout on macOS or Linux, preview the generated hooks and opt in for the clients you use.
+
+```sh
+continuum init --both --hooks --dry-run
+continuum init --both --hooks
+```
+
+Use `--codex` or `--kiro` instead of `--both` to select one. Review .codex/hooks.json in Codex with `/hooks` and trust the generated commands. Kiro CLI V3 uses .kiro/hooks/continuum.json. Restart the client and check the project’s hook permissions. Preserve existing hooks by merging the printed entries. See [Codex hook trust](https://developers.openai.com/codex/hooks/) and [Kiro hook definitions](https://kiro.dev/docs/hooks/).
+
+Try “Implement queue retries” and have the agent run `pnpm test`. Open the dashboard or run `continuum status` to check observed activity. The next client can retrieve it through `get_handover`. Codex CLI 0.180.0-alpha.5.1 and Kiro CLI 3.14.0 V3 delivered both hooks in a disposable checkout. Codex supplied output text for `node --test`. Kiro supplied a structured exit code. Confirm the check timestamp advances when the client reports a rerun. See the [live hook report](https://github.com/Rijurajx/continuum/blob/main/docs/live-hooks.md).
+
+- Prompt capture recognizes a short first line or sentence starting with a task verb such as “Build”, “Implement” or “Fix”. Follow-ups such as “Continue” leave the earlier objective in place.
+- Post-tool capture recognizes simple commands such as `npm test`, `pnpm check`, `node --test`, `pytest`, `go test ./...` and `cargo test`. Compound shell commands and arbitrary arguments are skipped. Commands executed outside the hooked client are invisible.
+- An exit code of zero after a failure in the same directory indicates a passing rerun. Investigate the diff to determine the cause. File changes trigger a recheck suggestion. For `node --test`, a complete Node spec or TAP summary can establish a reported test result when the client omits exit metadata. Continuum labels that evidence “test report” and leaves the exit code empty. Incomplete, multiple and skipped-only summaries remain unknown.
+- The latest recognized objective scopes the displayed checks for that branch. Parallel tasks can overlap. Explicit checkpoints preserve confirmed goals and decisions. A successful observed Git switch records when the branch was selected.
+
 ### Headless Kiro
 
 For the live CLI test we used Kiro CLI 3.14.0 with `--no-interactive --require-mcp-startup --agent-engine v2 --trust-tools=@continuum` inside a trusted synthetic checkout. Check each tool result. The default engine returned exit zero even when it denied the writes. See the [live handover report](https://github.com/Rijurajx/continuum/blob/main/docs/live-handover.md).

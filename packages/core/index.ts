@@ -64,11 +64,12 @@ export type Item = {
   reason?: string;
   verified?: string;
 };
-type Baseline = { files: Ref[]; partial: boolean };
+type FileChange = "created" | "modified" | "deleted";
+type Baseline = { files: (Ref & { change?: FileChange })[]; partial: boolean };
 
 // Compare working files against the checkpoint's commit, even after new commits.
 export function snapshot(commit: string): Baseline {
-  const files: Ref[] = [];
+  const files: Baseline["files"] = [];
   let partial = false;
   try {
     if (commit && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit))
@@ -79,18 +80,31 @@ export function snapshot(commit: string): Baseline {
           "--no-ext-diff",
           "--no-textconv",
           "--no-renames",
-          "--name-only",
+          "--name-status",
           "-z",
           commit,
           "--",
         )
       : git("ls-files", "--cached", "-z");
     const untracked = git("ls-files", "--others", "--exclude-standard", "-z");
-    const paths = new Set(
-      [...tracked.split("\0"), ...untracked.split("\0")].filter(Boolean),
-    );
+    const paths = new Map<string, FileChange>();
+    const entries = tracked.split("\0");
+    if (commit) {
+      for (let i = 0; i + 1 < entries.length; i += 2) {
+        paths.set(
+          entries[i + 1],
+          entries[i] === "A"
+            ? "created"
+            : entries[i] === "D"
+              ? "deleted"
+              : "modified",
+        );
+      }
+    } else for (const file of entries) if (file) paths.set(file, "created");
+    for (const file of untracked.split("\0"))
+      if (file) paths.set(file, paths.has(file) ? "modified" : "created");
     let candidates = 0;
-    for (const file of paths) {
+    for (const [file, change] of paths) {
       if (file.length > 180 || !eligiblePath(file)) continue;
       if (files.length >= 30 || ++candidates > 100) {
         partial = true;
@@ -99,7 +113,7 @@ export function snapshot(commit: string): Baseline {
       try {
         const ref = inspect({ path: file });
         if (ref.fingerprint || !fs.lstatSync(file, { throwIfNoEntry: false }))
-          files.push(ref);
+          files.push({ ...ref, change: ref.fingerprint ? change : "deleted" });
       } catch {
         continue;
       }
@@ -126,6 +140,8 @@ export type AutomaticCheckpoint = {
   files: string[];
   partial: boolean;
   summary: string;
+  changes: { path: string; kind: FileChange | "restored" }[];
+  previousCommit?: string;
 };
 
 // Keep file observations separate from claims about what an agent accomplished.
@@ -163,6 +179,14 @@ export function autosave(db: DatabaseSync, ctx: ReturnType<typeof context>) {
           savedAt: new Date().toISOString(),
           commit: ctx.commit,
           files: files.slice(0, 30),
+          changes: files.slice(0, 30).map((file) => ({
+            path: file,
+            kind:
+              baseline.files.find((r) => r.path === file)?.change ??
+              comparison.files.find((r) => r.path === file)?.change ??
+              "restored",
+          })),
+          previousCommit: moved ? last.commit : undefined,
           partial,
           summary: moved
             ? "HEAD changed. Review the commit and verify results."
@@ -292,7 +316,7 @@ export function evaluate(items: Item[]) {
 export function index(dir: string) {
   const db = new DatabaseSync(path.join(dir, "index.sqlite"));
   db.exec(
-    "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES records(id), body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS autosave(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL); PRAGMA user_version=2",
+    "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES records(id), body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS autosave(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS activity(id TEXT PRIMARY KEY,body TEXT NOT NULL); PRAGMA user_version=3",
   );
   return db;
 }

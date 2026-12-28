@@ -14,6 +14,7 @@ import { git } from "../core/index.ts";
 import { commands } from "./commands.ts";
 import { run, schemas, guard, monitorChanges } from "./service.ts";
 import { serve } from "./serve.ts";
+import { parseHook } from "./hooks.ts";
 import { setup } from "./setup.ts";
 process.umask(0o077);
 const [cmd, ...flags] = process.argv.slice(2);
@@ -21,7 +22,7 @@ async function main() {
   if (
     !cmd ||
     flags.includes("--help") ||
-    (!Object.hasOwn(commands, cmd) && cmd !== "mcp")
+    (!Object.hasOwn(commands, cmd) && cmd !== "mcp" && cmd !== "hook")
   ) {
     console.log(
       Object.entries(commands)
@@ -39,6 +40,11 @@ async function main() {
     process.chdir(git("rev-parse", "--show-toplevel"));
   } catch {
     throw Error("Run inside a Git checkout with Git installed");
+  }
+  if (cmd === "hook") {
+    const event = await parseHook(flags[0]);
+    if (event) await run("hook", event);
+    return;
   }
   if (cmd === "init" || cmd === "uninstall") {
     guard(".continuum");
@@ -155,7 +161,16 @@ async function main() {
         ? json
         : [
             status.branch,
-            status.goal || "No reported goal",
+            status.activity?.switchedAt &&
+              "Branch selected " + status.activity.switchedAt,
+            status.goal || status.activity?.goal || "No reported goal",
+            status.activity?.goal &&
+              status.goal &&
+              "Observed objective: " + status.activity.goal,
+            ...(status.activity?.checks.map(
+              (c) => c.command + " · " + c.label,
+            ) ?? []),
+            status.activity?.suggestion,
             status.progress,
             status.next,
             status.blockers,
@@ -166,7 +181,9 @@ async function main() {
             status.automatic &&
               "Automatic checkpoint " + status.automatic.savedAt,
             status.automatic?.summary,
-            ...(status.automatic?.files ?? []),
+            ...(status.automatic?.changes?.map((c) => c.kind + " " + c.path) ??
+              status.automatic?.files ??
+              []),
             status.automatic?.partial &&
               "Automatic file comparison incomplete.",
             ...status.warnings,
@@ -179,6 +196,10 @@ async function main() {
     );
 }
 main().catch((error) => {
+  if (cmd === "hook") {
+    console.error("Continuum skipped an unavailable or malformed event.");
+    return;
+  }
   console.error(error.message);
   process.exitCode = 1;
 });

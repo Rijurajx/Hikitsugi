@@ -82,7 +82,7 @@ page(
   "",
   headline,
   `<div class="hero"><section><small>LOCAL MEMORY / MCP</small><h1>${headline}</h1><p>${description}</p><div class="actions"><a class="button primary" href="/demo/">Try the handover ↗</a><a class="button" href="#start">Get started ↓</a></div></section>${example}</div>
-<div class="benefits"><section><h3>Resume the task</h3><p>See automatically captured file changes alongside your last reported goal and next test.</p></section><section><h3>Catch stale advice</h3><p>Follow a changed setting back to the decisions that relied on it.</p></section><section><h3>Review locally</h3><p>Inspect evidence offline. You decide when to retire a failed approach.</p></section></div>
+<div class="benefits"><section><h3>Resume the task</h3><p>Review changed files and, with optional hooks, the latest objective and test outcomes.</p></section><section><h3>Catch stale advice</h3><p>Follow a changed setting back to the decisions that relied on it.</p></section><section><h3>Review locally</h3><p>Inspect evidence offline. You decide when to retire a failed approach.</p></section></div>
 <div class="guide"><h2 id="start">Get started</h2>${start}<h2>Private by default</h2><p>Each checkout keeps its own Blackboard and SQLite files. Connected agents can send retrieved context to their providers.</p><p>${project.clients} <a href="/docs/">Read setup instructions</a></p></div>`,
 );
 page(

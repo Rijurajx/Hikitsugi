@@ -11,7 +11,7 @@
     "preview": "vite preview apps/web",
     "dev": "pnpm web && pnpm preview",
     "check": "tsc && prettier --check . && eslint .",
-    "test": "pnpm demo && pnpm web && node fixtures/browser.ts"
+    "test": "pnpm demo && node fixtures/hooks.ts && pnpm web && node fixtures/browser.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

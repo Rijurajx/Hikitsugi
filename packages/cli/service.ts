@@ -15,6 +15,7 @@ import {
   autosave,
   type Item,
 } from "../core/index.ts";
+import { activity, observe, type Observation } from "../core/activity.ts";
 import { connect } from "./board.ts";
 import { integrationStatus } from "./integrations.ts";
 const text = z.string().trim().min(1).max(500).transform(clean);
@@ -82,7 +83,8 @@ export const review = z.object({
   ]),
   reason: text,
 });
-type Tool = keyof typeof schemas | "status" | "review" | "start" | "autosave";
+type Tool =
+  keyof typeof schemas | "status" | "review" | "start" | "autosave" | "hook";
 let pending = Promise.resolve();
 export function run(name: Tool, args: unknown = {}) {
   const result = pending.then(() => execute(name, args));
@@ -143,6 +145,10 @@ async function execute(name: Tool, args: unknown) {
   fs.mkdirSync(ctx.dir, { recursive: true, mode: 0o700 });
   const db = index(ctx.dir);
   try {
+    if (name === "hook") {
+      observe(db, ctx, args as Observation);
+      return { captured: true };
+    }
     if (name === "autosave") return { automatic: autosave(db, ctx) };
     const board = await connect(ctx.dir);
     try {
@@ -177,24 +183,29 @@ async function execute(name: Tool, args: unknown) {
       const synced = new Date().toISOString();
       if (context().branch !== ctx.branch)
         throw Error("Branch changed. Retry.");
-      if (name === "status")
-        return {
-          schema: 1,
-          branch: clean(ctx.branch),
-          commit: ctx.commit,
-          changes: ctx.changes,
-          synced,
-          blackboard: "connected",
-          integration: integrationStatus(),
-          automatic: autosave(db, ctx),
-          ...brief(rows),
-          timeline: rows,
-        };
-      if (name === "get_handover") {
+      if (name === "status" || name === "get_handover") {
+        const automatic = autosave(db, ctx);
+        const observed = activity(db, automatic?.savedAt ?? ctx.commit);
+        if (name === "status")
+          return {
+            schema: 1,
+            branch: clean(ctx.branch),
+            commit: ctx.commit,
+            changes: ctx.changes,
+            synced,
+            blackboard: "connected",
+            integration: integrationStatus(),
+            automatic,
+            activity: observed,
+            ...brief(rows),
+            timeline: rows,
+          };
+
         const { task, files, budget } = schemas.get_handover.parse(args);
         return {
           ...brief(rows, task, files, budget),
-          automatic: autosave(db, ctx),
+          automatic,
+          activity: task && task !== observed?.goal ? undefined : observed,
           changes: ctx.changes,
           branch: clean(ctx.branch),
           synced,

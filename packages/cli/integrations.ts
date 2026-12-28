@@ -5,10 +5,52 @@ import { git, hash } from "../core/index.ts";
 export const targets = {
   kiro: ".kiro/settings/mcp.json",
   codex: ".codex/config.toml",
+  codexHooks: ".codex/hooks.json",
+  kiroHooks: ".kiro/hooks/continuum.json",
   instructions: "AGENTS.md",
 };
 export type Target = keyof typeof targets;
 export const names = Object.keys(targets) as Target[];
+
+function hookConfig(client: "kiro" | "codex", entry: string) {
+  const command = [
+    process.execPath,
+    entry,
+    "hook",
+    client,
+    "--root",
+    process.cwd(),
+  ]
+    .map((arg) => "'" + arg.replaceAll("'", "'\\''") + "'")
+    .join(" ");
+  const triggers = ["UserPromptSubmit", "PostToolUse"];
+  const action = { type: "command", command };
+  const hooks =
+    client === "kiro"
+      ? {
+          version: "v1",
+          hooks: triggers.map((trigger) => ({
+            name: "Continuum " + trigger,
+            trigger,
+            action,
+            timeout: 10,
+          })),
+        }
+      : {
+          hooks: Object.fromEntries(
+            triggers.map((trigger) => [
+              trigger,
+              [
+                {
+                  ...(trigger === "PostToolUse" ? { matcher: "Bash" } : {}),
+                  hooks: [{ ...action, timeout: 10 }],
+                },
+              ],
+            ]),
+          ),
+        };
+  return JSON.stringify(hooks, null, 2);
+}
 
 export function snippets() {
   const args = [
@@ -18,6 +60,8 @@ export function snippets() {
     process.cwd(),
   ];
   return {
+    kiroHooks: hookConfig("kiro", args[0]),
+    codexHooks: hookConfig("codex", args[0]),
     kiro: JSON.stringify(
       { mcpServers: { continuum: { command: process.execPath, args } } },
       null,

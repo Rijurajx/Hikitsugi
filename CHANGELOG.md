@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Support complete Node test summaries when clients omit the exit code. Incomplete or ambiguous results remain unknown.
+
+Add opt-in project hooks for objective and check capture. Inspect file change types, branch selections, passing reruns and suggested next checks. Live CLI checks verified Kiro V3 exit metadata and Codex Node test summaries.
+
 Capture saved file changes automatically during MCP and dashboard sessions. Resume from a branch-local file checkpoint even if the agent never called a save tool.
 
 Save a goal with `continuum start`, recover interrupted writes and inspect possible edits since the last checkpoint in the dashboard or handover.

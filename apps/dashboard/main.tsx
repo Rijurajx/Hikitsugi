@@ -4,6 +4,9 @@ import type { AutomaticCheckpoint, Item } from "../../packages/core/index.ts";
 import "../web/style.css";
 type Row = Item & { warning: string };
 type Status = {
+  activity?: NonNullable<
+    ReturnType<typeof import("../../packages/core/activity.ts").activity>
+  >;
   automatic?: AutomaticCheckpoint;
   recovery?: {
     savedAt: string;
@@ -73,6 +76,11 @@ function Dashboard() {
     rows[0];
   const handover = [
     status.goal,
+    status.activity?.goal,
+    ...(status.activity?.checks.map(
+      (check) => check.command + " · " + check.label,
+    ) ?? []),
+    status.activity?.suggestion,
     status.progress,
     status.blockers,
     status.recovery?.guidance,
@@ -131,6 +139,38 @@ function Dashboard() {
           {copied ? "Copied" : "Copy handover"}
         </button>
       )}
+      {status.activity && (
+        <section className="panel">
+          <h3>Observed activity</h3>
+          {status.activity.switchedAt && (
+            <small>
+              Branch selected{" "}
+              {new Date(status.activity.switchedAt).toLocaleString()}
+            </small>
+          )}
+          {status.activity.goal && (
+            <p>
+              {status.activity.goal} · {status.activity.source}
+            </p>
+          )}
+          {status.activity.checks.map((check) => (
+            <div className="row" key={check.time + check.command}>
+              <code>{check.command}</code>
+              <span
+                className={
+                  check.outcome !== "passed" || check.stale ? "warn" : ""
+                }
+              >
+                {check.label}
+              </span>
+            </div>
+          ))}
+          <p>
+            <strong>Suggested next step </strong>
+            {status.activity.suggestion}
+          </p>
+        </section>
+      )}
       {status.automatic && (
         <section>
           <h3>Automatic checkpoint</h3>
@@ -144,7 +184,13 @@ function Dashboard() {
             </p>
           )}
           {!!status.automatic.files.length && (
-            <pre>{status.automatic.files.join("\n")}</pre>
+            <pre>
+              {(
+                status.automatic.changes?.map(
+                  (change) => change.kind + " " + change.path,
+                ) ?? status.automatic.files
+              ).join("\n")}
+            </pre>
           )}
         </section>
       )}

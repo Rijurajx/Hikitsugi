@@ -35,18 +35,32 @@ async function choose(flags: string[]) {
   if (
     options.some(
       (flag) =>
-        !["--manual", "--both", ...names.map((n) => "--" + n)].includes(flag),
+        ![
+          "--manual",
+          "--both",
+          "--codex",
+          "--kiro",
+          "--hooks",
+          "--instructions",
+        ].includes(flag),
     ) ||
-    (options.includes("--manual") && options.length > 1)
+    (options.includes("--manual") && options.length > 1) ||
+    (options.includes("--hooks") &&
+      !options.some((flag) => ["--both", "--codex", "--kiro"].includes(flag)))
   )
     throw Error(
-      "Choose --kiro, --codex or --both with optional --instructions, or use --manual alone.",
+      "Choose --kiro, --codex or --both with optional --instructions and --hooks, or use --manual alone.",
     );
-  return names.filter(
-    (name) =>
-      options.includes("--" + name) ||
-      (name !== "instructions" && options.includes("--both")),
-  );
+  if (options.includes("--hooks") && process.platform === "win32")
+    throw Error("Command hooks require a POSIX shell.");
+  return names.filter((name) => {
+    if (name === "instructions") return options.includes("--instructions");
+    if (name.endsWith("Hooks") && !options.includes("--hooks")) return false;
+    return (
+      options.includes("--both") ||
+      options.includes("--" + name.replace(/Hooks$/, ""))
+    );
+  });
 }
 
 function uninstall(flags: string[]) {
@@ -112,7 +126,13 @@ export async function setup(cmd: string, flags: string[]) {
   );
   const selected = await choose(flags);
   const create: Target[] = [];
-  for (const name of selected.length ? selected : names) {
+  if (flags.includes("--hooks"))
+    console.log(
+      "Local hooks capture short task objectives and recognized test/build exit codes. Review and trust hooks inside the client.",
+    );
+  for (const name of selected.length
+    ? selected
+    : names.filter((n) => !n.endsWith("Hooks"))) {
     const file = targets[name];
     const current = state(name);
     if (
