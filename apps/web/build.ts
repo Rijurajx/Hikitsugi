@@ -199,7 +199,7 @@ page(
       row.missed,
       row.wrong,
     ]),
-  )}<h2>Every scenario</h2><p>${matched} of ${bench.scenarios.length} matched their labels. The ones it got wrong are included.</p>${[
+  )}<h2>Every scenario</h2><p>${matched} of ${bench.scenarios.length} matched their labels. The ones it got wrong are included.</p><div class="scenarios">${[
     ...new Set(bench.scenarios.map((s) => s.category)),
   ]
     .map(
@@ -219,7 +219,7 @@ page(
     )
     .join(
       "",
-    )}<h2>Larger projects</h2><p>Typical time is the median. The reply stays the same size because Hikitsugi sends the most relevant records and says how many it left out.</p>${table(
+    )}</div><h2>Larger projects</h2><p>Typical time is the median. The reply stays the same size because Hikitsugi sends the most relevant records and says how many it left out.</p>${table(
     ["Records", "Handover", "95% within", "Save", "Reply", "All records"],
     bench.scale.map((row) => [
       row.records.toLocaleString("en"),

@@ -77,6 +77,24 @@ try {
             ),
             route + width,
           );
+          // A single word in a table must stay on one line.
+          assert.deepEqual(
+            await page.locator("td, th").evaluateAll((cells) =>
+              cells
+                .filter((cell) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(cell);
+                  return (
+                    /^[A-Za-z]+$/.test(cell.textContent!) &&
+                    new Set([...range.getClientRects()].map((r) => r.top))
+                      .size > 1
+                  );
+                })
+                .map((cell) => cell.textContent),
+            ),
+            [],
+            route + width,
+          );
           if (!route && colorScheme === "light")
             await page.screenshot({
               path: path.join(os.tmpdir(), "hikitsugi-" + width + ".png"),

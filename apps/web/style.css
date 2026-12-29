@@ -434,6 +434,7 @@ small {
 }
 table {
   width: 100%;
+  overflow-wrap: break-word;
   border-collapse: collapse;
   text-align: left;
   font-size: 14.5px;
@@ -544,4 +545,16 @@ footer.painted .scene {
   max-width: 880px;
   height: auto;
   border: 1.5px solid var(--pink);
+}
+
+/* The same columns in every scenario table. Narrow screens scroll sideways. */
+.scenarios table {
+  min-width: 600px;
+  table-layout: fixed;
+}
+.scenarios th:first-child {
+  width: 41%;
+}
+.scenarios th:nth-child(2) {
+  width: 34%;
 }
