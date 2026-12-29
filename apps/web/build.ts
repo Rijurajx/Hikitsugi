@@ -183,11 +183,16 @@ const table = (head: string[], rows: (string | number)[][]) =>
   `<div class="table" tabindex="0"><table><thead><tr>${head.map((cell) => `<th>${cell}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${escape(String(cell))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const matched = bench.scenarios.filter((s) => s.outcome === "pass").length;
 const machine = bench.environment;
-const results: Record<string, string> = {
-  pass: "Correct",
-  miss: "Wrong",
-  fail: "Failed",
-};
+// Missing a stale note is worse than an extra recheck, so name each mistake.
+function verdict(scenario: (typeof bench.scenarios)[number]) {
+  if (scenario.outcome === "pass") return "Correct";
+  if (!("score" in scenario) || !scenario.score) return "Failed";
+  const wanted: string[] = scenario.score.wanted;
+  const flagged: string[] = scenario.score.flagged;
+  return wanted.some((name) => !flagged.includes(name))
+    ? "Missed"
+    : "False alarm";
+}
 page(
   "benchmarks",
   "Benchmarks",
@@ -199,7 +204,7 @@ page(
       row.missed,
       row.wrong,
     ]),
-  )}<h2>Every scenario</h2><p>${matched} of ${bench.scenarios.length} matched their labels. The ones it got wrong are included.</p><div class="scenarios">${[
+  )}<h2>Every scenario</h2><p>${matched} of ${bench.scenarios.length} matched their labels. The other ${bench.scenarios.length - matched} are known limits. A false alarm costs an extra recheck. A missed note could be trusted when it should not be.</p><div class="scenarios">${[
     ...new Set(bench.scenarios.map((s) => s.category)),
   ]
     .map(
@@ -211,7 +216,7 @@ page(
             .map((s) => [
               s.title + ". " + s.setup,
               s.expected,
-              results[s.outcome] +
+              verdict(s) +
                 (s.outcome === "pass" ? "" : ". " + s.actual) +
                 ("note" in s && s.note ? ". " + s.note : ""),
             ]),
