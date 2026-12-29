@@ -57,6 +57,6 @@ The first number to watch is how many people complete a second handover in a wee
 ## Known limits
 
 - Live handovers have been checked with Claude Code, Kiro and Codex CLI. The other six have automated tests only.
-- Three live app runs of one small task show that it works, not how often.
+- Four live app runs of one small task show that it works, not how often.
 - One computer and one checkout. macOS and Linux are tested. Windows is not.
 - Warnings need evidence. An agent that cites nothing gets none.

@@ -30,4 +30,10 @@ Claude Code's hooks captured the objective and both failing runs with exit code 
 
 Kiro's new checkpoint was flagged for review as soon as it was saved, because it linked to Claude Code's checkpoint, whose file had since changed. That was a false warning. It is fixed, fixtures/handover.ts repeats the sequence, and the original records now show the new checkpoint as active.
 
-These were three runs of one small task. They do not measure how often a handover succeeds.
+## Version 0.2.0
+
+The recovery was repeated on 29 December 2026 with the packed 0.2.0 build, Claude Code 2.1.358 and the Kiro app 1.7.76, in a new project from `fixtures/practice.ts`. Setup used the interactive `hikitsugi init`.
+
+Claude Code stopped with nothing saved. Status said Incomplete and listed the objective, queue.js and the failing test. Kiro was given the same single line. It added the delay, used it in the retry loop, ran the tests and saved a checkpoint. Status then said Ready with nothing left to check, and “Passed after failure · exit 0”. All three tests passed when run separately afterwards.
+
+These were four runs of one small task. They do not measure how often a handover succeeds.

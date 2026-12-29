@@ -74,6 +74,6 @@ Describe only what your recording shows. If Kiro does something different, chang
 
 **Does it work with Cursor?** Setup is built in and covered by automated tests. It has not been run in the real app yet. Claude Code, Kiro and Codex CLI have.
 
-**How reliable is it?** Two live recoveries out of two finished the task with nothing saved. In the first, Kiro left no record of its own work, and version 0.1.1 fixes the instructions behind that. It is one small task, so it is not a success rate. The stale-advice warnings have their own [benchmark](benchmarks.md), including the cases they get wrong.
+**How reliable is it?** Three live recoveries out of three finished the task with nothing saved. In the first, Kiro left no record of its own work, and version 0.1.1 fixes the instructions behind that. It is one small task, so it is not a success rate. The stale-advice warnings have their own [benchmark](benchmarks.md), including the cases they get wrong.
 
 **Who is it for?** Developers who already pay for or switch between two or more coding agents.

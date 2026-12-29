@@ -20,7 +20,7 @@ We stopped Claude Code halfway through a task, before it saved anything, and gav
 node --test   Passed after failure · exit 0
 ```
 
-The test failed in one app and passed in another. The [live report](docs/live-apps.md) covers every run, including the problems we found and fixed. These were three runs of one small task, so they show that it works, not how often.
+The test failed in one app and passed in another. The [live report](docs/live-apps.md) covers every run, including the problems we found and fixed. These were four runs of one small task, so they show that it works, not how often.
 
 ## Install
 
