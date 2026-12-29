@@ -1,5 +1,7 @@
 # Three-minute video script
 
+The [published video](https://www.youtube.com/watch?v=O85dPsilcmY) uses a later, shorter script. Keep this one for a live demo or a new recording.
+
 Total 2:45, leaving 15 seconds spare under a three-minute limit. Read the **Say** lines aloud. They come to about 270 words, which leaves room to pause while things happen on screen.
 
 ## Before recording

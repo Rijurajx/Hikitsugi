@@ -6,6 +6,10 @@ For the IRYS hackathon, Challenge 02, Build and Contribute. Hikitsugi is an inde
 
 Hikitsugi lets one coding agent pick up where another stopped, and warns it when earlier advice is no longer true.
 
+## Video
+
+[Hikitsugi: switch coding agents without starting over](https://www.youtube.com/watch?v=O85dPsilcmY), 2 minutes 38 seconds. The screen recordings are real, with some parts cut or sped up. The narration is an AI voice.
+
 ## Problem
 
 Developers switch between coding agents when limits run out, a session crashes or another tool suits the job better. Each agent keeps its memory to itself. The next one repeats failed work, or trusts notes that the code has since outgrown.
@@ -58,6 +62,6 @@ The first number to watch is how many people complete a second handover in a wee
 ## Known limits
 
 - Live handovers have been checked with Claude Code, Kiro and Codex CLI. The other six have automated tests only.
-- Four live app runs of one small task show that it works, not how often.
+- Five live app runs of one small task show that it works, not how often.
 - One computer and one checkout. macOS and Linux are tested. Windows is not.
 - Warnings need evidence. A note that cites nothing is marked, but never flagged as outdated.

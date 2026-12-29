@@ -36,4 +36,12 @@ The recovery was repeated on 29 December 2026 with the packed 0.2.0 build, Claud
 
 Claude Code stopped with nothing saved. Status said Incomplete and listed the objective, queue.js and the failing test. Kiro was given the same single line. It added the delay, used it in the retry loop, ran the tests and saved a checkpoint. Status then said Ready with nothing left to check, and “Passed after failure · exit 0”. All three tests passed when run separately afterwards.
 
-These were four runs of one small task. They do not measure how often a handover succeeds.
+## Version 0.3.0, on video
+
+The recovery was recorded on 29 December 2026 with 0.3.0 installed from npm, Claude Code 2.1.358 and the Kiro app 1.7.76, in another new project from `fixtures/practice.ts`.
+
+Claude Code was told to fix one of the two failing tests, stop and save nothing. Status said Incomplete, with no records. Kiro was given the same single line. It kept the retry code, added the delay, used it in the retry loop, ran the tests and saved a checkpoint. Status then said Ready, and “Passed after failure · exit 0”. All three tests passed when run separately afterwards.
+
+[The video](https://www.youtube.com/watch?v=O85dPsilcmY) shows this run with some parts cut or sped up. Its opening dashboard, labelled as recreated, was made afterwards with example data. The finished dashboard is from the run itself.
+
+These were five runs of one small task. They do not measure how often a handover succeeds.

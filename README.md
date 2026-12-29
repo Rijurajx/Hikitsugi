@@ -10,6 +10,8 @@ Hikitsugi (引き継ぎ, Japanese for handing work over) is a small local MCP se
 Use Hikitsugi to continue where we left off.
 ```
 
+**[Watch the video](https://www.youtube.com/watch?v=O85dPsilcmY)** (2:38), where Claude Code starts a task and Kiro finishes it.
+
 [Website](https://hikitsugi-mem.vercel.app) · [Demo](https://hikitsugi-mem.vercel.app/demo/) · [npm](https://www.npmjs.com/package/hikitsugi) · [Guide](docs/guide.md) · [Instructions for agents](docs/agents.md)
 
 ## It works even when the first agent saved nothing
@@ -20,7 +22,7 @@ We stopped Claude Code halfway through a task, before it saved anything, and gav
 node --test   Passed after failure · exit 0
 ```
 
-The test failed in one app and passed in another. The [live report](docs/live-apps.md) covers every run, including the problems we found and fixed. These were four runs of one small task, so they show that it works, not how often.
+The test failed in one app and passed in another. The [live report](docs/live-apps.md) covers every run, including the problems we found and fixed. These were five runs of one small task, so they show that it works, not how often.
 
 ## Install
 
