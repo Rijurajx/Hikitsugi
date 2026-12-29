@@ -20,6 +20,7 @@ Developers who use two or more coding agents on the same repository. In a [Pragm
 
 - capture of changed files, goals and test results, even when the agent saves nothing
 - links from a decision to the exact setting or file it relied on, and warnings that follow those links
+- a mark on notes that cite nothing, so nobody mistakes them for checked facts
 - a handover state with what to check, why and what to do
 - branch separation, a searchable local index, recovery and a review dashboard
 - setup for nine coding agents and any other MCP client
@@ -59,4 +60,4 @@ The first number to watch is how many people complete a second handover in a wee
 - Live handovers have been checked with Claude Code, Kiro and Codex CLI. The other six have automated tests only.
 - Four live app runs of one small task show that it works, not how often.
 - One computer and one checkout. macOS and Linux are tested. Windows is not.
-- Warnings need evidence. An agent that cites nothing gets none.
+- Warnings need evidence. A note that cites nothing is marked, but never flagged as outdated.

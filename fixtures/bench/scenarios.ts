@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { context, git } from "../../packages/core/index.ts";
+import { LIMIT } from "../../packages/cli/board.ts";
 import { run } from "../../packages/cli/service.ts";
 
 // Every scenario runs the real service and the real Blackboard server in its
@@ -119,6 +120,21 @@ const file = (review: boolean): Fact[] => [
   { name: "Write logs as JSON", review: false },
 ];
 
+const redis = (review: boolean): Fact[] => [
+  {
+    name: "Redis 4 lacks streams support",
+    path: "package.json",
+    key: "/dependencies/redis",
+    review,
+  },
+  {
+    name: "Package name stays demo",
+    path: "package.json",
+    key: "name",
+    review: false,
+  },
+];
+
 export const detections: Detection[] = [
   {
     category: "Invalidation",
@@ -177,7 +193,32 @@ export const detections: Detection[] = [
       { name: "Write logs as JSON", review: false },
     ],
     change: () => packages("4.0.0", "4.1.0"),
-    note: "Evidence reaches top-level JSON keys only, so any dependency change raises a flag.",
+    note: "The note cites every dependency. Citing /dependencies/redis avoids this.",
+  },
+  {
+    category: "Invalidation",
+    title: "An unrelated dependency changes, with precise evidence",
+    setup: "The decision cites /dependencies/redis. Only lodash changes.",
+    facts: redis(false),
+    change: () => packages("4.0.0", "4.1.0"),
+  },
+  {
+    category: "Invalidation",
+    title: "One cited dependency changes",
+    setup: "The decision cites /dependencies/redis, which is upgraded.",
+    facts: redis(true),
+    change: () => packages("5.0.0"),
+  },
+  {
+    category: "Invalidation",
+    title: "One cited dependency is removed",
+    setup: "The decision cites /dependencies/redis, which is dropped.",
+    facts: redis(true),
+    change: () =>
+      write("package.json", {
+        name: "demo",
+        dependencies: { lodash: "4.0.0" },
+      }),
   },
   {
     category: "Invalidation",
@@ -192,7 +233,30 @@ export const detections: Detection[] = [
     setup: "A record cites src/queue.ts, which moves unchanged.",
     facts: file(false),
     change: () => fs.renameSync("src/queue.ts", "src/jobs.ts"),
-    note: "The advice still holds, but the cited path is gone. Hikitsugi asks for a review.",
+  },
+  {
+    category: "Invalidation",
+    title: "A renamed file is edited later",
+    setup:
+      "A record cites src/queue.ts, which moves, is committed and changes.",
+    facts: file(true),
+    change: async () => {
+      fs.renameSync("src/queue.ts", "src/jobs.ts");
+      commit();
+      await status();
+      write("src/jobs.ts", "export const queue = 2;\n");
+    },
+  },
+  {
+    category: "Invalidation",
+    title: "A cited file is split into two identical copies",
+    setup: "A record cites src/queue.ts. It is replaced by two exact copies.",
+    facts: file(false),
+    change: () => {
+      fs.copyFileSync("src/queue.ts", "src/jobs.ts");
+      fs.renameSync("src/queue.ts", "src/tasks.ts");
+    },
+    note: "The advice still holds, but it is unclear which copy it is about. Hikitsugi asks for a review.",
   },
   {
     category: "Invalidation",
@@ -485,6 +549,135 @@ export const behaviours: Behaviour[] = [
       assert.equal((await status()).timeline.length, 1);
       config({ worker: true });
       assert.notEqual(await save("record_memory", failure), first);
+    },
+  },
+  {
+    category: "Evidence",
+    title: "A decision saved with no evidence",
+    setup: "An agent records a decision about src/queue.ts and cites nothing.",
+    expected:
+      "The agent is told at once, and the handover marks it as unsupported.",
+    check: async () => {
+      const note = {
+        kind: "decision",
+        summary: "Retries belong in src/queue.ts",
+        idempotency_key: "bare",
+      };
+      const first = await run("record_memory", note);
+      assert("advice" in first && first.advice?.includes("src/queue.ts"));
+      const marked = async () => (await handover()).records[0].unsupported;
+      assert.equal(await marked(), true);
+      const again = await run("record_memory", {
+        ...note,
+        evidence: [{ path: "src/queue.ts" }],
+        idempotency_key: "cited",
+      });
+      assert("id" in first && "id" in again && again.id === first.id);
+      assert.equal(await marked(), undefined);
+      write("src/queue.ts", "export const queue = 2;\n");
+      assert.equal((await handover()).warnings.length, 1);
+    },
+  },
+  {
+    category: "Evidence",
+    title: "A mistyped key",
+    setup: "An agent cites a config.json key that does not exist.",
+    expected: "The agent is told which key could not be read, and can fix it.",
+    check: async () => {
+      const note = { kind: "failure", summary: "Workers are disabled" };
+      const wrong = await run("record_memory", {
+        ...note,
+        evidence: [{ path: "config.json", key: "wroker" }],
+        idempotency_key: "typo",
+      });
+      assert("advice" in wrong && wrong.advice?.includes("wroker"));
+      await save("record_memory", {
+        ...note,
+        evidence: [{ path: "config.json", key: "worker" }],
+      });
+      const { timeline } = await status();
+      assert.deepEqual(
+        timeline.map((row) => row.state),
+        ["active"],
+      );
+    },
+  },
+  {
+    category: "Evidence",
+    title: "Nested keys with awkward names",
+    setup: "Records cite keys with dots and slashes, a list item and null.",
+    expected: "Each is read exactly, and only the changed one is flagged.",
+    check: async () => {
+      const body = (item: number) => ({
+        "a.b": { "c/d": 1, "~e": null, list: [1, item] },
+        "/a.b/list/1": "exact names win",
+      });
+      write("odd.json", body(2));
+      const cite = async (key: string) =>
+        save("record_memory", {
+          kind: "constraint",
+          summary: "Uses " + key,
+          evidence: [{ path: "odd.json", key }],
+        });
+      for (const key of ["/a.b/c~1d", "/a.b/~0e", "/a.b/list/0"])
+        await cite(key);
+      const changed = await cite("/a.b/list");
+      await cite("/a.b/list/1");
+      const missing = await cite("/a.b/list/length");
+      write("odd.json", body(3));
+      const { timeline } = await status();
+      assert.deepEqual(
+        timeline.filter((r) => r.state === "suspect").map((r) => r.id),
+        [changed, missing],
+      );
+    },
+  },
+  {
+    category: "Review",
+    title: "Confirming a note whose file is gone",
+    setup: "The user confirms a flagged note after its file was deleted.",
+    expected: "The note is accepted and stays accepted.",
+    check: async () => {
+      const id = await save("record_memory", {
+        kind: "decision",
+        summary: "Keep queues out of the web process",
+        evidence: [{ path: "src/queue.ts" }],
+      });
+      fs.unlinkSync("src/queue.ts");
+      assert.equal((await status()).timeline[0].state, "suspect");
+      await review(id, "active");
+      assert.equal((await status()).timeline[0].state, "active");
+    },
+  },
+  {
+    category: "Reliability",
+    title: "A branch that is almost full",
+    setup: "A branch holds 4,999 of 5,000 records.",
+    expected:
+      "The handover says so. One more note fits, then saving stops and reading still works.",
+    check: async () => {
+      await checkpoint("Add retries");
+      const file = board();
+      const state = JSON.parse(fs.readFileSync(file, "utf8"));
+      const [entry] = state.entries;
+      const item = JSON.parse(entry.content);
+      for (let i = 1; i < LIMIT - 1; i++)
+        state.entries.push({
+          ...entry,
+          id: "f" + i,
+          content: JSON.stringify({
+            ...item,
+            id: String(i).padStart(20, "0"),
+            kind: "task",
+            baseline: undefined,
+          }),
+        });
+      fs.writeFileSync(file, JSON.stringify(state));
+      const { health } = await handover();
+      assert(health.attention.some((a) => a.what.includes("4999 of 5000")));
+      await checkpoint("Last one");
+      await assert.rejects(checkpoint("Too many"), /new Git branch/);
+      assert.equal((await handover()).goal, "Last one");
     },
   },
   {

@@ -10,7 +10,7 @@ Hikitsugi (引き継ぎ, Japanese for handing work over) is a small local MCP se
 Use Hikitsugi to continue where we left off.
 ```
 
-[Website](https://hikitsugi-mem.vercel.app) · [npm](https://www.npmjs.com/package/hikitsugi) · [Guide](docs/guide.md) · [Instructions for agents](docs/agents.md)
+[Website](https://hikitsugi-mem.vercel.app) · [Demo](https://hikitsugi-mem.vercel.app/demo/) · [npm](https://www.npmjs.com/package/hikitsugi) · [Guide](docs/guide.md) · [Instructions for agents](docs/agents.md)
 
 ## It works even when the first agent saved nothing
 
@@ -44,21 +44,23 @@ It sets up Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Kiro, OpenCod
 
 - **Captures work automatically.** Saved file changes are recorded every five seconds while an agent is connected, and a later read catches up after a crash.
 - **Remembers goals and test results.** Optional hooks for Claude Code, Codex and Kiro record the objective and each recognized test run. Without hooks, agents still get file changes and anything they save themselves.
-- **Warns about outdated advice.** A decision can point at the exact setting it relied on. When that setting changes, Hikitsugi flags the decision and everything built on it, and leaves unrelated notes alone.
+- **Warns about outdated advice.** A decision can point at the exact file or setting it relied on, even one dependency in package.json. When that changes, Hikitsugi flags the decision and everything built on it, and leaves unrelated notes alone. A decision that cites nothing is marked as unsupported.
 - **Tells the next agent what to check.** Every handover starts with its state, such as Ready or Incomplete, and a short list of what changed, why it matters and what to do.
 - **Stays on your machine.** Memory lives in a private folder that Git ignores. There is no account, no telemetry and no API key. Agents you connect can read it and may send it to their own model provider. Read about [privacy](docs/privacy.md).
 
 Run `hikitsugi status` to see where a task stands, or `hikitsugi open` for a local dashboard.
 
+![The Hikitsugi dashboard, showing a goal, the next step, a cherry blossom with four of five petals filled, and a warning that a changed setting affects two earlier records](apps/web/art/dashboard.webp)
+
 ## Does the warning work?
 
-We labelled 57 notes across 16 kinds of change, such as an edited setting, a moved file or a reverted commit, and marked which notes a careful reviewer would recheck.
+We labelled 69 notes across 21 kinds of change, such as an edited setting, a moved file or a reverted commit, and marked which notes a careful reviewer would recheck.
 
 | Method                                    | Found    | False alarms |
 | ----------------------------------------- | -------- | ------------ |
-| Notes alone                               | 0 of 19  | 0            |
-| Notes that name their files, and Git diff | 9 of 19  | 13           |
-| **Hikitsugi**                             | 17 of 19 | 3            |
+| Notes alone                               | 0 of 22  | 0            |
+| Notes that name their files, and Git diff | 12 of 22 | 18           |
+| **Hikitsugi**                             | 20 of 22 | 3            |
 
 We wrote these scenarios ourselves, so treat them as a test of the rules, not a score for real projects. The [benchmarks](https://hikitsugi-mem.vercel.app/benchmarks/) list every case, including the ones it gets wrong. Run them with `pnpm bench`.
 
@@ -91,7 +93,7 @@ It starts separate MCP clients, discards the local index, recovers everything fr
 ## Limits
 
 - One computer and one checkout. Memory does not sync between machines or worktrees.
-- Warnings depend on the evidence agents attach. A decision saved without any is never flagged, and a comment edit in a cited file raises a false alarm.
+- Warnings depend on the evidence agents attach. A decision saved without any is marked as unsupported but never flagged as outdated, and a comment edit in a cited file raises a false alarm.
 - It sees saved files and simple test commands such as `node --test`. Unsaved edits and combined shell commands are missed.
 - Agents decide whether to follow the shared instructions, so review what they save.
 

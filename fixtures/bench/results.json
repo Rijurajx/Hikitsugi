@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-12-29",
   "environment": {
-    "hikitsugi": "0.2.0",
+    "hikitsugi": "0.3.0",
     "blackboard": "0.2.4",
     "node": "v24.15.0",
     "system": "darwin arm64",
@@ -13,52 +13,52 @@
       "method": "Notes alone",
       "right": 0,
       "wrong": 0,
-      "missed": 19,
-      "quiet": 38
+      "missed": 22,
+      "quiet": 47
     },
     {
       "method": "Notes and a Git diff",
-      "right": 9,
-      "wrong": 13,
+      "right": 12,
+      "wrong": 18,
       "missed": 10,
-      "quiet": 25
+      "quiet": 29
     },
-    { "method": "Hikitsugi", "right": 17, "wrong": 3, "missed": 2, "quiet": 35 }
+    { "method": "Hikitsugi", "right": 20, "wrong": 3, "missed": 2, "quiet": 44 }
   ],
   "latency": {
-    "cold": { "samples": 20, "p50": 271.5, "p95": 315.3 },
-    "autosave": { "samples": 20, "p50": 50, "p95": 66.8 }
+    "cold": { "samples": 20, "p50": 224, "p95": 227.9 },
+    "autosave": { "samples": 20, "p50": 39.8, "p95": 40.5 }
   },
   "scale": [
     {
       "records": 100,
-      "handover": { "samples": 20, "p50": 159.4, "p95": 162.3 },
-      "saving": { "samples": 5, "p50": 166.2, "p95": 169.5 },
+      "handover": { "samples": 20, "p50": 153.6, "p95": 161.1 },
+      "saving": { "samples": 5, "p50": 171.7, "p95": 183.5 },
       "responseKB": 18.6,
       "everythingKB": 36.9,
       "flagged": 4,
       "storedMB": 0.2,
-      "memoryMB": 112
+      "memoryMB": 110
     },
     {
       "records": 1000,
-      "handover": { "samples": 20, "p50": 166.7, "p95": 173.2 },
-      "saving": { "samples": 5, "p50": 195.3, "p95": 209.9 },
+      "handover": { "samples": 20, "p50": 160.9, "p95": 167.5 },
+      "saving": { "samples": 5, "p50": 177.1, "p95": 181 },
       "responseKB": 18.6,
       "everythingKB": 370,
       "flagged": 74,
       "storedMB": 1.28,
-      "memoryMB": 139
+      "memoryMB": 176
     },
     {
       "records": 4990,
-      "handover": { "samples": 20, "p50": 219.4, "p95": 229.7 },
-      "saving": { "samples": 5, "p50": 236.8, "p95": 295.4 },
-      "responseKB": 18.7,
+      "handover": { "samples": 20, "p50": 218.3, "p95": 253.8 },
+      "saving": { "samples": 5, "p50": 258.4, "p95": 295.5 },
+      "responseKB": 18.9,
       "everythingKB": 1850.6,
       "flagged": 268,
       "storedMB": 6.22,
-      "memoryMB": 433
+      "memoryMB": 455
     }
   ],
   "scenarios": [
@@ -69,7 +69,7 @@
       "expected": "Review: Workers are disabled, Use an external queue",
       "actual": "Review: Workers are disabled, Use an external queue",
       "outcome": "pass",
-      "ms": 1603,
+      "ms": 1337,
       "score": {
         "records": 4,
         "wanted": ["Workers are disabled", "Use an external queue"],
@@ -84,7 +84,7 @@
       "expected": "No review",
       "actual": "No review",
       "outcome": "pass",
-      "ms": 1649,
+      "ms": 1339,
       "score": {
         "records": 4,
         "wanted": [],
@@ -99,7 +99,7 @@
       "expected": "No review",
       "actual": "No review",
       "outcome": "pass",
-      "ms": 1639,
+      "ms": 1358,
       "score": {
         "records": 4,
         "wanted": [],
@@ -114,7 +114,7 @@
       "expected": "Review: Redis 4 lacks streams support",
       "actual": "Review: Redis 4 lacks streams support",
       "outcome": "pass",
-      "ms": 1403,
+      "ms": 1088,
       "score": {
         "records": 3,
         "wanted": ["Redis 4 lacks streams support"],
@@ -129,8 +129,8 @@
       "expected": "No review",
       "actual": "Review: Redis 4 lacks streams support",
       "outcome": "miss",
-      "note": "Evidence reaches top-level JSON keys only, so any dependency change raises a flag.",
-      "ms": 1023,
+      "note": "The note cites every dependency. Citing /dependencies/redis avoids this.",
+      "ms": 825,
       "score": {
         "records": 2,
         "wanted": [],
@@ -140,12 +140,57 @@
     },
     {
       "category": "Invalidation",
+      "title": "An unrelated dependency changes, with precise evidence",
+      "setup": "The decision cites /dependencies/redis. Only lodash changes.",
+      "expected": "No review",
+      "actual": "No review",
+      "outcome": "pass",
+      "ms": 835,
+      "score": {
+        "records": 2,
+        "wanted": [],
+        "flagged": [],
+        "git": ["Redis 4 lacks streams support", "Package name stays demo"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "One cited dependency changes",
+      "setup": "The decision cites /dependencies/redis, which is upgraded.",
+      "expected": "Review: Redis 4 lacks streams support",
+      "actual": "Review: Redis 4 lacks streams support",
+      "outcome": "pass",
+      "ms": 828,
+      "score": {
+        "records": 2,
+        "wanted": ["Redis 4 lacks streams support"],
+        "flagged": ["Redis 4 lacks streams support"],
+        "git": ["Redis 4 lacks streams support", "Package name stays demo"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "One cited dependency is removed",
+      "setup": "The decision cites /dependencies/redis, which is dropped.",
+      "expected": "Review: Redis 4 lacks streams support",
+      "actual": "Review: Redis 4 lacks streams support",
+      "outcome": "pass",
+      "ms": 813,
+      "score": {
+        "records": 2,
+        "wanted": ["Redis 4 lacks streams support"],
+        "flagged": ["Redis 4 lacks streams support"],
+        "git": ["Redis 4 lacks streams support", "Package name stays demo"]
+      }
+    },
+    {
+      "category": "Invalidation",
       "title": "A cited file is deleted",
       "setup": "A record cites src/queue.ts.",
       "expected": "Review: Queue module has no retries",
       "actual": "Review: Queue module has no retries",
       "outcome": "pass",
-      "ms": 1385,
+      "ms": 1090,
       "score": {
         "records": 3,
         "wanted": ["Queue module has no retries"],
@@ -158,10 +203,40 @@
       "title": "A cited file is renamed without edits",
       "setup": "A record cites src/queue.ts, which moves unchanged.",
       "expected": "No review",
+      "actual": "No review",
+      "outcome": "pass",
+      "ms": 1173,
+      "score": {
+        "records": 3,
+        "wanted": [],
+        "flagged": [],
+        "git": ["Queue module has no retries"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A renamed file is edited later",
+      "setup": "A record cites src/queue.ts, which moves, is committed and changes.",
+      "expected": "Review: Queue module has no retries",
+      "actual": "Review: Queue module has no retries",
+      "outcome": "pass",
+      "ms": 1488,
+      "score": {
+        "records": 3,
+        "wanted": ["Queue module has no retries"],
+        "flagged": ["Queue module has no retries"],
+        "git": ["Queue module has no retries"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A cited file is split into two identical copies",
+      "setup": "A record cites src/queue.ts. It is replaced by two exact copies.",
+      "expected": "No review",
       "actual": "Review: Queue module has no retries",
       "outcome": "miss",
-      "note": "The advice still holds, but the cited path is gone. Hikitsugi asks for a review.",
-      "ms": 1304,
+      "note": "The advice still holds, but it is unclear which copy it is about. Hikitsugi asks for a review.",
+      "ms": 1183,
       "score": {
         "records": 3,
         "wanted": [],
@@ -176,7 +251,7 @@
       "expected": "Review: Queue module has no retries",
       "actual": "Review: Queue module has no retries",
       "outcome": "pass",
-      "ms": 1302,
+      "ms": 1047,
       "score": {
         "records": 3,
         "wanted": ["Queue module has no retries"],
@@ -192,7 +267,7 @@
       "actual": "Review: Queue module has no retries",
       "outcome": "miss",
       "note": "Whole-file evidence cannot tell a comment from code.",
-      "ms": 1338,
+      "ms": 1045,
       "score": {
         "records": 3,
         "wanted": [],
@@ -207,7 +282,7 @@
       "expected": "Review: Workers are disabled, Use an external queue, Run Redis in production, Budget for a Redis host",
       "actual": "Review: Workers are disabled, Use an external queue, Run Redis in production, Budget for a Redis host",
       "outcome": "pass",
-      "ms": 1865,
+      "ms": 1551,
       "score": {
         "records": 5,
         "wanted": [
@@ -232,7 +307,7 @@
       "expected": "Review: Workers are disabled, Use an external queue, Queue module has no retries",
       "actual": "Review: Workers are disabled, Use an external queue, Queue module has no retries",
       "outcome": "pass",
-      "ms": 2252,
+      "ms": 1768,
       "score": {
         "records": 6,
         "wanted": [
@@ -259,7 +334,7 @@
       "expected": "No review",
       "actual": "No review",
       "outcome": "pass",
-      "ms": 1834,
+      "ms": 1532,
       "score": { "records": 4, "wanted": [], "flagged": [], "git": [] }
     },
     {
@@ -270,7 +345,7 @@
       "actual": "No review",
       "outcome": "miss",
       "note": "Hikitsugi can only follow evidence and links an agent recorded.",
-      "ms": 1233,
+      "ms": 996,
       "score": {
         "records": 3,
         "wanted": ["Workers are disabled", "Use an external queue"],
@@ -285,7 +360,7 @@
       "expected": "Review: Workers are disabled, Use an external queue",
       "actual": "Review: Workers are disabled, Use an external queue",
       "outcome": "pass",
-      "ms": 1527,
+      "ms": 1253,
       "score": {
         "records": 4,
         "wanted": ["Workers are disabled", "Use an external queue"],
@@ -300,7 +375,7 @@
       "expected": "Review: Workers are disabled, Use an external queue",
       "actual": "Review: Workers are disabled, Use an external queue",
       "outcome": "pass",
-      "ms": 1514,
+      "ms": 1287,
       "score": {
         "records": 4,
         "wanted": ["Workers are disabled", "Use an external queue"],
@@ -315,7 +390,7 @@
       "expected": "Review: Use an external queue",
       "actual": "Review: Use an external queue",
       "outcome": "pass",
-      "ms": 1449,
+      "ms": 1159,
       "score": {
         "records": 2,
         "wanted": ["Use an external queue"],
@@ -330,7 +405,7 @@
       "expected": "The goal, file and failure are returned, marked Incomplete.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 492
+      "ms": 406
     },
     {
       "category": "Continuity",
@@ -339,7 +414,7 @@
       "expected": "Ready, with no warnings, even though the work is uncommitted.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 770
+      "ms": 608
     },
     {
       "category": "Continuity",
@@ -348,7 +423,7 @@
       "expected": "The new file is listed as unreported work.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 606
+      "ms": 496
     },
     {
       "category": "Continuity",
@@ -357,7 +432,7 @@
       "expected": "The blocker is in the list of things to check.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 591
+      "ms": 477
     },
     {
       "category": "Continuity",
@@ -366,7 +441,7 @@
       "expected": "Both are held for review and the state is Needs attention.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 1192
+      "ms": 968
     },
     {
       "category": "Continuity",
@@ -375,7 +450,7 @@
       "expected": "Only the latest speaks for the task, so nothing is flagged.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 5242
+      "ms": 4921
     },
     {
       "category": "Retrieval",
@@ -384,7 +459,7 @@
       "expected": "Every record of the requested task comes first.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 9489
+      "ms": 8459
     },
     {
       "category": "Retrieval",
@@ -393,7 +468,52 @@
       "expected": "One record is kept, and it is recorded again once it changes.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 1417
+      "ms": 1134
+    },
+    {
+      "category": "Evidence",
+      "title": "A decision saved with no evidence",
+      "setup": "An agent records a decision about src/queue.ts and cites nothing.",
+      "expected": "The agent is told at once, and the handover marks it as unsupported.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 1156
+    },
+    {
+      "category": "Evidence",
+      "title": "A mistyped key",
+      "setup": "An agent cites a config.json key that does not exist.",
+      "expected": "The agent is told which key could not be read, and can fix it.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 714
+    },
+    {
+      "category": "Evidence",
+      "title": "Nested keys with awkward names",
+      "setup": "Records cite keys with dots and slashes, a list item and null.",
+      "expected": "Each is read exactly, and only the changed one is flagged.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 1888
+    },
+    {
+      "category": "Review",
+      "title": "Confirming a note whose file is gone",
+      "setup": "The user confirms a flagged note after its file was deleted.",
+      "expected": "The note is accepted and stays accepted.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 673
+    },
+    {
+      "category": "Reliability",
+      "title": "A branch that is almost full",
+      "setup": "A branch holds 4,999 of 5,000 records.",
+      "expected": "The handover says so. One more note fits, then saving stops and reading still works.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 939
     },
     {
       "category": "Git",
@@ -402,7 +522,7 @@
       "expected": "The branch starts empty and points to the work on main.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 647
+      "ms": 548
     },
     {
       "category": "Git",
@@ -411,7 +531,7 @@
       "expected": "The records load, checked against this branch's files.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 1287
+      "ms": 1154
     },
     {
       "category": "Git",
@@ -420,7 +540,7 @@
       "expected": "Its memory can still be loaded by name.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 974
+      "ms": 930
     },
     {
       "category": "Git",
@@ -429,7 +549,7 @@
       "expected": "Its memory stays separate from main.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 630
+      "ms": 666
     },
     {
       "category": "Git",
@@ -438,7 +558,7 @@
       "expected": "It refuses to run until it has its own setup.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 224
+      "ms": 215
     },
     {
       "category": "Reliability",
@@ -447,7 +567,7 @@
       "expected": "Records return from Blackboard and lost reviews are reported.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 629
+      "ms": 308
     },
     {
       "category": "Reliability",
@@ -456,7 +576,7 @@
       "expected": "Records return from the local index and saving still works.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 1188
+      "ms": 1107
     },
     {
       "category": "Reliability",
@@ -465,7 +585,7 @@
       "expected": "The other two load and the damage is reported.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 933
+      "ms": 1176
     },
     {
       "category": "Reliability",
@@ -474,7 +594,7 @@
       "expected": "Reads use the local copy, and saving fails with a clear message.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 636
+      "ms": 718
     },
     {
       "category": "Reliability",
@@ -483,7 +603,7 @@
       "expected": "The list is marked partial instead of looking complete.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 217
+      "ms": 199
     },
     {
       "category": "Reliability",
@@ -492,7 +612,7 @@
       "expected": "Neither is stored in any file.",
       "actual": "As expected",
       "outcome": "pass",
-      "ms": 358
+      "ms": 360
     }
   ]
 }

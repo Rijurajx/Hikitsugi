@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { ago, report } from "../../packages/core/health.ts";
+import { ago, cite, report, states } from "../../packages/core/health.ts";
 import type { Facts, Health, Row } from "../../packages/core/health.ts";
 import "./style.css";
 type Status = Omit<Facts, "rows"> & {
@@ -15,13 +15,6 @@ type Status = Omit<Facts, "rows"> & {
 const token = location.hash.slice(1) || sessionStorage.getItem("session");
 if (token) sessionStorage.setItem("session", token);
 history.replaceState(null, "", "/");
-const states: Record<string, string> = {
-  active: "Active",
-  suspect: "Needs review",
-  invalidated: "Disproved",
-  superseded: "Replaced",
-  archived: "Archived",
-};
 const label = (row: Row) =>
   row.history ? "Earlier" : (states[row.state] ?? row.state);
 const agents: Record<string, string> = {
@@ -153,7 +146,8 @@ function Dashboard() {
   const shown = rows.filter(
     (r) =>
       (!kind || r.kind === kind) &&
-      (!state || r.state === state) &&
+      (!state ||
+        (state === "unsupported" ? r.unsupported : r.state === state)) &&
       JSON.stringify(r).toLowerCase().includes(query.toLowerCase()),
   );
   const reason =
@@ -171,7 +165,8 @@ function Dashboard() {
     >
       <span>{r.summary}</span>
       <small className={r.state === "suspect" && !r.history ? "warn" : ""}>
-        {r.kind} · {label(r)} · {ago(r.time)}
+        {r.kind} · {label(r)}
+        {r.unsupported && " · No evidence"} · {ago(r.time)}
       </small>
     </button>
   );
@@ -387,6 +382,9 @@ function Dashboard() {
               >
                 <option value="">All states</option>
                 {options(rows.map((r) => r.state))}
+                {rows.some((r) => r.unsupported) && (
+                  <option value="unsupported">No evidence</option>
+                )}
               </select>
             </div>
             {shown.slice(0, 200).map(node)}
@@ -411,11 +409,17 @@ function Dashboard() {
               {focus.rationale && <p>Why: {focus.rationale}</p>}
               {focus.conditions && <p>Applies when: {focus.conditions}</p>}
               {!!focus.evidence.length && (
+                <p>Relies on {focus.evidence.map(cite).join(", ")}</p>
+              )}
+              {focus.moved?.map(({ from, to }) => (
+                <p key={from}>
+                  {from} is now {to}, with the same content.
+                </p>
+              ))}
+              {focus.unsupported && (
                 <p>
-                  Relies on{" "}
-                  {focus.evidence
-                    .map((e) => (e.key ? e.key + " in " + e.path : e.path))
-                    .join(", ")}
+                  This note cites no file or setting, so Hikitsugi cannot tell
+                  if it goes out of date. Confirm it below if you know it holds.
                 </p>
               )}
               {!!required.length && (

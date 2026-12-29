@@ -558,3 +558,134 @@ footer.painted .scene {
 .scenarios th:nth-child(2) {
   width: 34%;
 }
+
+.zoom {
+  display: block;
+  max-width: 880px;
+}
+
+/* Interactive example */
+[data-step]:not([hidden]) {
+  animation: arrive 0.25s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-step]:not([hidden]) {
+    animation: none;
+  }
+}
+.panel h3 {
+  margin-top: 20px;
+}
+.panel dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 16px 0;
+  color: var(--soft);
+}
+.panel dt {
+  font-weight: 650;
+  color: var(--ink);
+}
+.panel dd {
+  margin: 0;
+}
+.notes {
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+}
+.notes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding: 10px 0 10px 14px;
+  margin-top: 6px;
+  border-left: 3px solid var(--line);
+}
+.notes b {
+  flex: none;
+  font-size: 14px;
+  color: var(--soft);
+}
+.notes .suspect {
+  border-color: var(--rose);
+}
+.notes .suspect b {
+  color: var(--rose);
+}
+.notes .invalidated span {
+  text-decoration: line-through;
+}
+.handover {
+  font-weight: 650;
+  color: var(--ink);
+}
+.panel details {
+  margin-bottom: 20px;
+}
+.panel .actions {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .panel dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .panel dd {
+    margin-bottom: 10px;
+  }
+}
+
+/* Benchmarks */
+.bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 8px 48px;
+  margin: 8px 0 36px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.bar i {
+  grid-area: 2 / 1 / 3 / 3;
+  height: 12px;
+  border-left: 1px solid var(--soft);
+  background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px
+    no-repeat;
+}
+.bar i::before {
+  content: "";
+  display: block;
+  width: var(--share);
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: #8f8377;
+}
+.bar.ours i::before {
+  background: var(--rose);
+}
+.bar b,
+.bar.ours span {
+  color: var(--ink);
+}
+.scenarios details {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.scenarios summary {
+  cursor: pointer;
+  font-weight: 650;
+}

@@ -20,11 +20,11 @@ import { setup } from "./setup.ts";
 import { instructions } from "./integrations.ts";
 const descriptions: Record<keyof typeof schemas, string> = {
   get_handover:
-    "Resume a task. Call this first in a session. Start with health.attention, which lists what to check and why. automatic.files are observed edits, and recovery.files changed since the last checkpoint. If otherBranches lists the work you need, call again with that branch.",
+    "Resume a task. Call this first in a session. Start with health.attention, which lists what to check and why. automatic.files are observed edits, and recovery.files changed since the last checkpoint. A record marked unsupported cites nothing that can be checked, so verify it before you build on it. If otherBranches lists the work you need, call again with that branch.",
   save_checkpoint:
     "Save the goal before editing, and progress after each meaningful change or test. Always save before you finish or stop. links takes the IDs of records this work depends on, including the checkpoint you resumed from. Reuse an idempotency_key only to retry the same write.",
   record_memory:
-    "Record a decision, failed approach, fix or constraint the next agent should not rediscover. Add the files, or top-level JSON keys, that it relies on as evidence, so a later change flags it. links takes the IDs of records it builds on.",
+    "Record a decision, failed approach, fix or constraint the next agent should not rediscover. Add the files or JSON keys it relies on as evidence, so a later change flags it. If the reply contains advice, follow it. links takes the IDs of records it builds on.",
   search_memory: "Find earlier records on this branch by words in their text.",
   explain_memory: "Read one record, its evidence and its review history.",
   review_memory:

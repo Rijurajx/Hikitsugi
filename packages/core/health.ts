@@ -11,7 +11,15 @@ export type Cause = {
   before?: string;
   now?: string;
 };
-export type Row = Item & { warning: string; cause?: Cause; history?: boolean };
+export type Row = Item & {
+  warning: string;
+  cause?: Cause;
+  history?: boolean;
+  // A claim with nothing behind it that a later change could be checked against.
+  unsupported?: boolean;
+  // Cited files that now live elsewhere with the same content.
+  moved?: { from: string; to: string }[];
+};
 export type Attention = {
   what: string;
   why: string;
@@ -39,12 +47,30 @@ export type Facts = {
   notices?: Attention[];
 };
 
+// The dashboard and website name states the same way.
+export const states: Record<string, string> = {
+  active: "Active",
+  suspect: "Needs review",
+  invalidated: "Disproved",
+  superseded: "Replaced",
+  archived: "Archived",
+};
+// The steps of a JSON Pointer, such as /dependencies/redis.
+export const pointer = (key: string) =>
+  key
+    .slice(1)
+    .split("/")
+    .map((step) => step.replaceAll("~1", "/").replaceAll("~0", "~"));
+export const cite = ({ path, key }: { path?: string; key?: string }) =>
+  key
+    ? (key.startsWith("/") ? pointer(key).join(" › ") : key) + " in " + path
+    : path;
 const quote = (text: string) => "“" + text + "”";
 const plural = (n: number, word: string) =>
   n + " " + word + (n === 1 ? "" : "s");
 
 function changeText({ change, path, key, before, now }: Cause) {
-  const name = key ? key + " in " + path : path;
+  const name = cite({ path, key });
   if (change === "missing") return name + " is missing or unreadable";
   return (
     name + " changed" + (before && now ? " from " + before + " to " + now : "")

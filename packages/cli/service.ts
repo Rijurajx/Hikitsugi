@@ -11,6 +11,7 @@ import {
   clean,
   cleanPath,
   context,
+  evaluate,
   hash,
   index,
   inspect,
@@ -22,6 +23,7 @@ import {
 } from "../core/index.ts";
 import { activity, observe, type Observation } from "../core/activity.ts";
 import {
+  cite,
   health,
   type Attention,
   type Facts,
@@ -34,7 +36,10 @@ const text = z.string().trim().min(1).max(500).transform(clean);
 const id = z.string().regex(/^[0-9a-f]{20}$/);
 const evidence = z
   .array(
-    z.object({ path: z.string().max(180), key: z.string().max(80).optional() }),
+    z.object({
+      path: z.string().max(180),
+      key: z.string().max(200).optional(),
+    }),
   )
   .max(8)
   .default([]);
@@ -148,9 +153,12 @@ export function guard(dir: string) {
     }))
       if (e.isSymbolicLink()) throw Error("Refusing linked storage");
 }
+const full =
+  "Continue on a new Git branch. It can load the notes from this one by name.";
 const reinstall = "Run npm install --global hikitsugi, then hikitsugi status.";
+const nearlyFull = LIMIT * 0.9;
 const normal = (text = "") => text.toLowerCase().replace(/\s+/g, " ").trim();
-function sameFinding(a: Item, b: Item) {
+function sameFinding(a: Item, b: Item, evidence = true) {
   const parts = (item: Item) =>
     JSON.stringify([
       item.kind,
@@ -160,9 +168,34 @@ function sameFinding(a: Item, b: Item) {
       item.task ?? "",
       item.links,
       item.conflicts_with ?? [],
-      item.evidence.map((ref) => [ref.path, ref.key, ref.fingerprint]),
+      evidence &&
+        item.evidence.map((ref) => [ref.path, ref.key, ref.fingerprint]),
     ]);
   return b.kind !== "checkpoint" && parts(a) === parts(b);
+}
+// Tell the agent now, while it still knows what the note was based on.
+function advice(item: Item, supported: boolean) {
+  const unread = item.evidence.filter((ref) => !ref.fingerprint);
+  if (unread.length)
+    return (
+      "Could not read " +
+      unread.map(cite).join(", ") +
+      ", so this note is flagged for review. Check the path and key. Nested JSON keys look like /dependencies/redis. Save the same text again with readable evidence to fix it."
+    );
+  if (supported) return undefined;
+  const text = [item.summary, item.rationale, item.conditions].join(" ");
+  const named = new Set(text.match(/[\w@][\w@./-]*\.[a-z]\w*/gi));
+  const files = [...named].slice(0, 20).filter((file) => {
+    try {
+      return !!inspect({ path: file }).fingerprint;
+    } catch {
+      return false;
+    }
+  });
+  return (
+    "This note cites nothing, so no later change can flag it. If it depends on a file or JSON key, save the same text again with evidence." +
+    (files.length ? " It mentions " + files.slice(0, 5).join(", ") + "." : "")
+  );
 }
 function readBranch(branch: string): Row[] {
   const known = branchNames().includes(branch) && openBranch(branch);
@@ -265,6 +298,12 @@ async function execute(name: Tool, args: unknown) {
           why: "The stored text is damaged. Every other record is intact.",
           action: "Save the missing notes again if they still matter.",
         });
+      if (items.length >= nearlyFull)
+        notices.push({
+          what: `This branch holds ${items.length} of ${LIMIT} records`,
+          why: "New notes are refused once it is full. Existing notes stay readable.",
+          action: full,
+        });
       const upsert = db.prepare("INSERT OR REPLACE INTO records VALUES(?,?)");
       const existing = new Map(
         db
@@ -352,7 +391,10 @@ async function execute(name: Tool, args: unknown) {
           throw Error("Unknown record in links or conflicts_with");
         if (items.length >= LIMIT)
           throw Error(
-            "This branch has reached " + LIMIT + " records. Nothing was saved.",
+            "This branch has reached " +
+              LIMIT +
+              " records. Nothing was saved. " +
+              full,
           );
         const { idempotency_key, ...fields } = data;
         const detail =
@@ -376,11 +418,35 @@ async function execute(name: Tool, args: unknown) {
           (row) => row.state === "active" && sameFinding(row, item),
         );
         if (same) return { id: same.id, duplicate: true };
+        // The same text with evidence completes a note that had none to check.
+        const bare = visible.find(
+          (old) =>
+            old.state === "active" &&
+            sameFinding(old, item, false) &&
+            !old.evidence.some((ref) => ref.fingerprint),
+        );
+        if (bare && item.evidence.some((ref) => ref.fingerprint)) {
+          const update = { id: bare.id, evidence: item.evidence };
+          db.prepare("INSERT INTO reviews VALUES(?,?)").run(
+            bare.id,
+            JSON.stringify(update),
+          );
+          const problem = advice(item, true);
+          return {
+            id: bare.id,
+            evidence: "added",
+            ...(problem ? { advice: problem } : {}),
+          };
+        }
         if (context().branch !== ctx.branch)
           throw Error("Branch changed. Retry.");
         await board!.append(item);
         upsert.run(id, JSON.stringify(item));
-        return { id, synced };
+        const supported =
+          !!item.evidence.length ||
+          !evaluate([...visible, item]).at(-1)?.unsupported;
+        const problem = advice(item, supported);
+        return { id, synced, ...(problem ? { advice: problem } : {}) };
       }
       const { id } = schemas.explain_memory.parse(args);
       const item = visible.find((r) => r.id === id);
@@ -408,7 +474,16 @@ async function execute(name: Tool, args: unknown) {
               ...(action === "active"
                 ? {
                     verified: synced,
-                    evidence: item.evidence.map((ref) => inspect(ref)),
+                    // Confirming accepts today's files. A moved file keeps
+                    // its new path, and one that is gone is no longer cited.
+                    evidence: item.evidence
+                      .map((ref) => {
+                        const move = rows
+                          .find((row) => row.id === id)
+                          ?.moved?.find(({ from }) => from === ref.path);
+                        return inspect({ ...ref, path: move?.to ?? ref.path });
+                      })
+                      .filter((ref) => ref.fingerprint),
                   }
                 : {}),
             };

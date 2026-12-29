@@ -244,7 +244,7 @@ const queue = await a.call("record_memory", {
   links: [failed.id],
   idempotency_key: "queue",
 });
-await a.call("record_memory", {
+const logs = await a.call("record_memory", {
   kind: "decision",
   summary: "Keep JSON logs",
   idempotency_key: "logs",
@@ -305,6 +305,7 @@ for (const [method, get] of Object.entries({
   });
 }
 const after = await b.call("get_handover");
+assert.equal(after.health.state, "Ready with warnings");
 assert.equal(after.warnings.length, 3);
 assert.equal(
   after.records.find((r: { summary: string }) => r.summary === "Keep JSON logs")
@@ -394,19 +395,49 @@ const handover = {
     state: row.state,
   })),
 };
+// The website shows these stages as the product words them.
+type Handover = {
+  health: { state: string; attention: { records?: string[] }[] };
+};
+const stage = ({ health }: Handover, rows: typeof restart.timeline) => ({
+  state: health.state,
+  attention: health.attention.filter((item) => item.records?.length),
+  notes: [failed.id, queue.id, logs.id].map((id) => {
+    const { summary, state } = rows.find((r: { id: string }) => r.id === id);
+    return { summary, state };
+  }),
+});
+const stages = {
+  before: stage(before, before.records),
+  changed: stage(after, after.records),
+  reviewed: stage(restart, restart.timeline),
+};
+assert.equal(stages.changed.attention.length, 1);
 const output = {
   handover,
+  stages,
   samples,
   environment: [os.platform(), os.arch(), os.cpus()[0].model, process.version],
-  before: before.records.map((r: { summary: string }) => r.summary),
   goal: before.goal,
   next: before.next,
-  path: after.warnings.find((w: string) => w.startsWith(queue.id)),
+  progress: before.progress,
+  warnings: after.warnings,
   review: restart.timeline[0].reason,
 };
 console.log(output.samples);
+// Timings vary between runs. Anything else that moves means the website is
+// showing an older product, so CI stops until the new recording is committed.
+const recorded = path.join(root, "fixtures/demo/results.json");
+const lasting = (value: object) =>
+  JSON.stringify({ ...value, samples: undefined, environment: undefined });
+if (
+  lasting(JSON.parse(fs.readFileSync(recorded, "utf8"))) !== lasting(output)
+) {
+  console.log("The recorded demo was out of date and has been rewritten.");
+  assert(!process.env.CI, "Commit fixtures/demo/results.json from pnpm demo");
+}
 fs.writeFileSync(
-  path.join(root, "fixtures/demo/results.json"),
+  recorded,
   await format(JSON.stringify(output), { parser: "json" }),
 );
 process.chdir(root);

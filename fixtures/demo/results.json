@@ -40,10 +40,74 @@
       }
     ]
   },
+  "stages": {
+    "before": {
+      "state": "Ready",
+      "attention": [],
+      "notes": [
+        {
+          "summary": "Worker test failed with worker disabled",
+          "state": "active"
+        },
+        { "summary": "Use a queue for background jobs", "state": "active" },
+        { "summary": "Keep JSON logs", "state": "active" }
+      ]
+    },
+    "changed": {
+      "state": "Ready with warnings",
+      "attention": [
+        {
+          "what": "worker in config.json changed from false to true",
+          "why": "Recorded against the earlier version: “Worker test failed with worker disabled”",
+          "action": "Retest, then confirm or retire what depended on it.",
+          "affects": [
+            "Use a queue for background jobs",
+            "Queue selected after worker test failed"
+          ],
+          "records": [
+            "16d34b5e7bcb341ee6cb",
+            "00b109cf1123a591253c",
+            "47320987f9a49d5b0011"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "summary": "Worker test failed with worker disabled",
+          "state": "suspect"
+        },
+        { "summary": "Use a queue for background jobs", "state": "suspect" },
+        { "summary": "Keep JSON logs", "state": "active" }
+      ]
+    },
+    "reviewed": {
+      "state": "Ready with warnings",
+      "attention": [
+        {
+          "what": "“Worker test failed with worker disabled” is no longer active",
+          "why": "Worker test passed with worker enabled",
+          "action": "Check whether the records that build on it still hold.",
+          "affects": [
+            "Use a queue for background jobs",
+            "Queue selected after worker test failed"
+          ],
+          "records": ["00b109cf1123a591253c", "47320987f9a49d5b0011"]
+        }
+      ],
+      "notes": [
+        {
+          "summary": "Worker test failed with worker disabled",
+          "state": "invalidated"
+        },
+        { "summary": "Use a queue for background jobs", "state": "suspect" },
+        { "summary": "Keep JSON logs", "state": "active" }
+      ]
+    }
+  },
   "samples": [
     {
       "method": "repository",
-      "ms": 0.04,
+      "ms": 0.05,
       "bytes": 25,
       "decisions": 0,
       "stale": false
@@ -57,21 +121,20 @@
     },
     {
       "method": "hikitsugi",
-      "ms": 165.23,
-      "bytes": 2850,
+      "ms": 238.5,
+      "bytes": 3629,
       "decisions": 2,
       "stale": true
     }
   ],
   "environment": ["darwin", "arm64", "Apple M5", "v24.15.0"],
-  "before": [
-    "Worker test failed with worker disabled",
-    "Queue selected after worker test failed",
-    "Keep JSON logs",
-    "Use a queue for background jobs"
-  ],
   "goal": "Deliver background jobs",
   "next": "Test queue retries",
-  "path": "00b109cf1123a591253c → 16d34b5e7bcb341ee6cb → config.json#worker changed. Retest before relying on this.",
+  "progress": "Queue selected after worker test failed",
+  "warnings": [
+    "16d34b5e7bcb341ee6cb → config.json#worker changed. Retest before relying on this.",
+    "47320987f9a49d5b0011 → 00b109cf1123a591253c → 16d34b5e7bcb341ee6cb → config.json#worker changed. Retest before relying on this.",
+    "00b109cf1123a591253c → 16d34b5e7bcb341ee6cb → config.json#worker changed. Retest before relying on this."
+  ],
   "review": "Worker test passed with worker enabled"
 }

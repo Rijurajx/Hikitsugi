@@ -36,6 +36,16 @@ const { detection } = JSON.parse(
 const readme = fs.readFileSync("README.md", "utf8").replace(/ +/g, " ");
 for (const { right, missed, wrong } of detection)
   assert(readme.includes(`| ${right} of ${right + missed} | ${wrong} |`));
+// The demo must read like the product. Record IDs, hashes and raw warning
+// trails belong in the technical details only.
+for (const file of ["index.html", "demo/index.html"]) {
+  const visible = fs
+    .readFileSync(path.join("apps/web/dist", file), "utf8")
+    .replace(/<details>.*?<\/details>/gs, "")
+    .replace(/<[^>]+>/g, " ");
+  assert(!/\b[0-9a-f]{16,}\b|\.json#/.test(visible), file);
+  assert(visible.includes("changed from false to true"), file);
+}
 const agentGuide = fs.readFileSync("apps/web/dist/agents.md", "utf8");
 for (const [name, schema] of Object.entries(schemas)) {
   const row = agentGuide.split("\n").find((r) => r.startsWith("| `" + name));
@@ -108,6 +118,9 @@ try {
                 .nth(i % 5)
                 .waitFor({ state: "visible", timeout: 2000 });
             }
+            await page.goto(root + "demo/#step-2");
+            await page.getByRole("button", { name: "Back" }).click();
+            await page.getByText("Step 2 of 5").waitFor({ timeout: 2000 });
           }
           if (width === 375 && colorScheme === "light" && route !== url) {
             for (const link of await page
@@ -161,6 +174,11 @@ try {
       idempotency_key: "ui",
       evidence: [{ path: "missing.json" }],
     });
+    await run("record_memory", {
+      kind: "decision",
+      summary: "Prefer small queues",
+      idempotency_key: "bare",
+    });
     fs.writeFileSync("unfinished.ts", "// work in progress");
     await run("hook", { client: "codex", goal: "Investigate the queue" });
     process.chdir(previous);
@@ -187,6 +205,9 @@ try {
       .waitFor({ timeout: 5000 });
     await page.getByLabel("Filter by state").selectOption("invalidated");
     await page.getByRole("button", { name: /Check retries/ }).waitFor();
+    await page.getByLabel("Filter by state").selectOption("unsupported");
+    await page.getByRole("button", { name: /Prefer small queues/ }).click();
+    await page.getByText(/cites no file or setting/).waitFor();
     await page.getByLabel("Search memory").fill("nothing like this");
     await page.getByText("No records match.").waitFor();
     assert.equal((await fetch(new URL("/status", url))).status, 403);

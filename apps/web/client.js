@@ -27,7 +27,7 @@ function show() {
   const active = steps[step] || steps[0];
   if (active) {
     active.hidden = false;
-    active.querySelector("button").focus({ preventScroll: true });
+    active.querySelector(".primary").focus({ preventScroll: true });
   }
 }
 if (steps.length) {

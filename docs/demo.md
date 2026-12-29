@@ -69,9 +69,9 @@ Describe only what your recording shows. If Kiro does something different, chang
 
 ## 2:05 to 2:30 · Old advice gets flagged
 
-**Show** “Know what to check first” on the website, zoomed in on “worker in config.json changed from false to true”. Then show the table at the top of the Benchmarks page.
+**Show** “Know what to check first” on the website, zoomed in on “worker in config.json changed from false to true”. Then show the bars at the top of the Benchmarks page.
 
-**Say** “It also catches advice that stops being true. Here one setting changed, so Hikitsugi flags the decisions that relied on it, and says what to do. In our own benchmark it caught 17 of 19 outdated notes, with three false alarms. A plain Git diff caught nine.”
+**Say** “It also catches advice that stops being true. Here one setting changed, so Hikitsugi flags the decisions that relied on it, and says what to do. In our own benchmark it caught 20 of 22 outdated notes, with three false alarms. A plain Git diff caught twelve, with eighteen.”
 
 ## 2:30 to 2:45 · Close
 

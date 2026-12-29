@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.0
+
+29 December 2026.
+
+**Evidence**
+
+- Cite one nested JSON value, such as `/dependencies/redis`, so an unrelated dependency update stays quiet.
+- Follow a cited file that was renamed without edits. If there is any doubt, the note is still flagged.
+- Mark notes that cite nothing, in handovers and in the dashboard.
+- Tell the agent when it saves a note without evidence, or cites a file or key that cannot be read. Saving the same text again with evidence completes the note.
+- Warn when a branch reaches 4,500 of its 5,000 records, and say what to do when it is full.
+
+**Fixes**
+
+- Confirming a note whose cited file was deleted now clears its warning.
+- The website demo shows the same explanations as the product. It was still showing record IDs.
+
+**Website and benchmark**
+
+- Add ten benchmark scenarios, charts, the raw results and a clearer list of what it gets wrong.
+- Add a preview picture for shared links.
+
+Existing notes need no migration.
+
 ## 0.2.1
 
 29 December 2026.

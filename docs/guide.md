@@ -154,6 +154,19 @@ Use these arguments with the named MCP tools. Supply a fresh idempotency key for
 
 Use links containing prerequisite IDs on writes. Set conflicts_with to an array of incompatible record IDs to flag both reports for human review. Memory kinds include decision, constraint, failure, fix, preference and task. Add rationale or conditions when relevant. The budget is approximate at four characters per token, default 4000, range 200–12000. Goal and warnings can exceed it. Inspect omitted IDs with explain_memory.
 
+## Evidence
+
+Evidence is what lets Hikitsugi notice that a note is out of date. Cite a whole file with `path`, or one JSON value with `path` and `key`. A nested value uses a JSON Pointer.
+
+```json
+{ "path": "package.json", "key": "/dependencies/redis" }
+```
+
+- **A note that cites nothing** is kept and marked “No evidence” in the dashboard. The agent is told when it saves one, and can save the same text again with evidence. If you confirm the note yourself, the mark goes away.
+- **A renamed file** stays valid when exactly one new file has the same content. The record shows the new path. If the file was also edited, or there are several copies, the note is flagged.
+- **A confirmed note** accepts today's files. If a cited file is gone, it is no longer cited.
+- **A nearly full branch** is reported from 4,500 of 5,000 records. Retired notes still count. Continue on a new Git branch, which can load the old notes by name.
+
 ## Lifecycle
 
 Active means applicable according to the current report. Suspect means investigate. Compare competing reports and verify independently. In the dashboard, select a record, inspect prerequisites and record your reason. Confirm refreshes its baseline. Invalidate disproven advice, archive inactive work or record a correction and mark the old report superseded. Review downstream decisions separately.
@@ -164,4 +177,4 @@ Preview with `hikitsugi export --markdown`. Add `--out handover.md` for a new fi
 
 ## Troubleshooting
 
-Use Node 24.15.0 or later. Run init again after interrupted setup, or when status says a program is missing because Node or Hikitsugi moved. If Blackboard cannot start you can still read the last local copy, but nothing new is saved. Check installation, permissions and disk space. A damaged index or Blackboard file is renamed with `.damaged` and rebuilt from the other. Delete the renamed file once your records look right. Close writers before copying the entire .hikitsugi for backup or restoring into the same checkout. Preserve SQLite for local reviews. If the dashboard expires after 30 minutes, reopen it. If flags appear unavailable, check exact top-level JSON keys, ignore rules and file size.
+Use Node 24.15.0 or later. Run init again after interrupted setup, or when status says a program is missing because Node or Hikitsugi moved. If Blackboard cannot start you can still read the last local copy, but nothing new is saved. Check installation, permissions and disk space. A damaged index or Blackboard file is renamed with `.damaged` and rebuilt from the other. Delete the renamed file once your records look right. Close writers before copying the entire .hikitsugi for backup or restoring into the same checkout. Preserve SQLite for local reviews. If the dashboard expires after 30 minutes, reopen it. If flags appear unavailable, check the JSON key, ignore rules and file size. Nested keys are written as `/dependencies/redis`.

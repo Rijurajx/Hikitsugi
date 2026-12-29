@@ -25,7 +25,7 @@ Swap `--claude` for the agents the user works with. The options are `--claude`, 
 1. Call `get_handover` when the session starts. If several tasks are active, ask the user which one to resume.
 2. Start with `health.attention`. Each entry says what to check, why, and what to do. If `otherBranches` lists the work you need, call `get_handover` again with that `branch`.
 3. Read `automatic.files` and `recovery.files`. They list edits nobody reported. If `partial` is true, run `git status` too, because some files were left out.
-4. Check every entry in `warnings` before relying on that record. Rerun checks marked `stale`.
+4. Check every entry in `warnings` before relying on that record. Rerun checks marked `stale`. A record marked `unsupported` cites nothing that can be checked, so verify it before you build on it. `moved` lists cited files that now live at another path with the same content.
 5. Record decisions and failed approaches with `record_memory` as they happen. Attach evidence, and link the records they depend on.
 6. Call `save_checkpoint` after each meaningful change or test, and before you stop, even if the task is complete. When you continue a task, link the checkpoint you started from.
 7. Run tests as a separate command, such as `node --test` on its own. Results from commands joined with edits, pipes or other steps are not recorded.
@@ -53,7 +53,9 @@ Swap `--claude` for the agents the user works with. The options are `--claude`, 
 }
 ```
 
-Evidence paths are relative to the repository. Add `key` to watch one top-level JSON key instead of the whole file. Use a new `idempotency_key` for each write, and reuse it only to retry that same write.
+Evidence paths are relative to the repository. Add `key` to watch one JSON key instead of the whole file. Use a plain name such as `worker` for a top-level key, and a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) such as `/dependencies/redis` for a nested one. Cite the narrowest key that matters, so unrelated edits stay quiet.
+
+If the reply contains `advice`, follow it. It means the evidence could not be read, or that nothing was cited. Save the same text again with evidence to complete the note. Use a new `idempotency_key` for each write, and reuse it only to retry that same write.
 
 ## Rules
 

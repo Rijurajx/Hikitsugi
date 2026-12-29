@@ -22,4 +22,4 @@ Project setup covers the clients listed in packages/cli/integrations.ts. Add a c
 
 The [live CLI handover](live-handover.md) passed with Kiro CLI 3.14.0 v2 and Codex CLI 0.180.0-alpha.5.1. Three linked records recovered with an empty index. The changed flag triggered three warnings. Other platforms, remote IRYS services, registry publication and deployment remain unverified. Preserve the existing MIT license.
 
-Keep local review history backed up alongside Blackboard. Index recovery restores original reports only. Per-record hiding is local. Checkouts have independent branches, with no automatic branch merging. Key evidence uses top-level JSON. Confirming a reviewed record does not override suspect prerequisites.
+Keep local review history backed up alongside Blackboard. Index recovery restores original reports only. Per-record hiding is local. Checkouts have independent branches, with no automatic branch merging. Key evidence uses a top-level JSON key or a JSON Pointer. Confirming a reviewed record does not override suspect prerequisites.

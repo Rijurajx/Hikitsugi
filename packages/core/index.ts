@@ -3,7 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import type { Cause, Row } from "./health.ts";
+import { pointer, type Cause, type Row } from "./health.ts";
 
 export function git(...args: string[]) {
   return execFileSync(
@@ -293,6 +293,21 @@ function eligiblePath(file: string) {
     )
   );
 }
+// A plain key names one top-level entry. A JSON Pointer such as
+// /dependencies/redis reaches further. An exact top-level match always wins.
+function lookup(value: unknown, key: string) {
+  const own = (target: unknown, name: string) =>
+    !!target &&
+    typeof target === "object" &&
+    (!Array.isArray(target) || /^(0|[1-9]\d*)$/.test(name)) &&
+    Object.hasOwn(target, name);
+  const steps = own(value, key) || !key.startsWith("/") ? [key] : pointer(key);
+  for (const step of steps) {
+    if (!own(value, step)) throw Error("Missing key");
+    value = (value as Record<string, unknown>)[step];
+  }
+  return value;
+}
 export function inspect(
   { path: file, key }: Ref,
   ignored = ignoredPaths([file]),
@@ -301,7 +316,7 @@ export function inspect(
     !eligiblePath(file) ||
     (key !== undefined &&
       (!key ||
-        clean(key) !== key ||
+        (key.startsWith("/") ? cleanPath : clean)(key) !== key ||
         /secret|password|token|credential/i.test(key))) ||
     ignored.has(file)
   )
@@ -318,9 +333,7 @@ export function inspect(
     if (body.includes("\0")) throw Error();
     let value = body;
     if (key) {
-      const obj = JSON.parse(body);
-      if (!obj || !Object.hasOwn(obj, key)) throw Error();
-      value = JSON.stringify(obj[key]);
+      value = JSON.stringify(lookup(JSON.parse(body), key));
     }
     return { path: file, key, fingerprint: hash(value) };
   } catch {
@@ -330,6 +343,35 @@ export function inspect(
 // Fingerprints are one-way. These few values are common enough to name.
 const literals = new Map(["true", "false", "null"].map((v) => [hash(v), v]));
 
+// Files that appeared since a commit, grouped by content. A long list proves
+// nothing about any one file, so it is left empty.
+function arrivals(commit: string) {
+  const found = new Map<string, string[]>();
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit)) return found;
+  const added = optionalGit(
+    ...["diff", "--no-ext-diff", "--no-textconv", "--no-renames"],
+    ...["--name-only", "--diff-filter=A", "-z", commit, "--"],
+  );
+  const untracked = optionalGit(
+    ...["ls-files", "--others", "--exclude-standard", "-z"],
+  );
+  const files = [...new Set((added + "\0" + untracked).split("\0"))].filter(
+    (file) => file && eligiblePath(file),
+  );
+  if (files.length > 100) return found;
+  const ignored = ignoredPaths(files);
+  for (const file of files) {
+    if (ignored.has(file)) continue;
+    const { fingerprint } = inspect({ path: file }, ignored);
+    if (fingerprint && fingerprint !== hash(""))
+      found.set(fingerprint, [...(found.get(fingerprint) ?? []), file]);
+  }
+  return found;
+}
+
+// These reports make claims that a later change could disprove.
+const claims = ["failure", "decision", "constraint", "fix"];
+
 export function evaluate(items: Item[]): Row[] {
   const paths = [
     ...new Set(items.flatMap((item) => item.evidence.map((ref) => ref.path))),
@@ -337,6 +379,15 @@ export function evaluate(items: Item[]): Row[] {
   const ignored = ignoredPaths(paths);
   const checks = new Map<string, string | undefined>();
   const records = new Map(items.map((item) => [item.id, item]));
+  const added = new Map<string, ReturnType<typeof arrivals>>();
+  // Follow a whole file to a new path only when one new file has its exact
+  // content. Anything less certain still asks for a review.
+  const destination = (ref: Ref, commit: string) => {
+    if (ref.key || !ref.fingerprint || fs.existsSync(ref.path)) return;
+    if (!added.has(commit)) added.set(commit, arrivals(commit));
+    const matches = added.get(commit)!.get(ref.fingerprint) ?? [];
+    return matches.length === 1 ? matches[0] : undefined;
+  };
   return items.map((item) => {
     let warning =
       item.state === "suspect"
@@ -349,6 +400,8 @@ export function evaluate(items: Item[]): Row[] {
     // is history, so its files may move on, but its own prerequisites still count.
     const queue = [{ id: item.id, trail: [item.id], depth: 1, history: false }],
       seen = new Set<string>();
+    let cited = !!item.evidence.length;
+    const moved: { from: string; to: string }[] = [];
     while (queue.length && !warning) {
       const { id, trail, depth, history } = queue.shift()!;
       if (seen.has(id + history)) continue;
@@ -366,6 +419,7 @@ export function evaluate(items: Item[]): Row[] {
         break;
       }
       for (const ref of history ? [] : record.evidence) {
+        cited = true;
         const key = JSON.stringify([ref.path, ref.key]);
         if (!checks.has(key)) {
           try {
@@ -375,6 +429,11 @@ export function evaluate(items: Item[]): Row[] {
           }
         }
         const live = checks.get(key);
+        const to = live ? undefined : destination(ref, record.commit);
+        if (to) {
+          if (record === item) moved.push({ from: ref.path, to });
+          continue;
+        }
         if (!live || live !== ref.fingerprint) {
           warning =
             [...trail, ref.path + (ref.key ? "#" + ref.key : "")].join(" → ") +
@@ -408,6 +467,14 @@ export function evaluate(items: Item[]): Row[] {
       state: item.state === "active" && warning ? "suspect" : item.state,
       warning: ["active", "suspect"].includes(item.state) ? warning : "",
       cause: ["active", "suspect"].includes(item.state) ? cause : undefined,
+      ...(moved.length ? { moved } : {}),
+      ...(!warning &&
+      !cited &&
+      !item.verified &&
+      item.state === "active" &&
+      claims.includes(item.kind)
+        ? { unsupported: true }
+        : {}),
     };
   });
 }

@@ -95,7 +95,7 @@ When Hikitsugi is available, call get_handover at session start. Start with heal
 
 Inspect automatic.files and recovery.files on resume. Hikitsugi captures saved file changes automatically. Verify unreported work before continuing.
 
-Use record_memory for decisions and failed approaches. Include relevant file or JSON key evidence and link prerequisite IDs. Use save_checkpoint to add context that files cannot convey. Include the task, observed results, blockers and next step. Always save a checkpoint before you finish or stop, even when you resumed without one and the task is complete.
+Use record_memory for decisions and failed approaches. Include relevant file or JSON key evidence and link prerequisite IDs. If the reply contains advice, follow it. Verify records marked unsupported before you build on them. Use save_checkpoint to add context that files cannot convey. Include the task, observed results, blockers and next step. Always save a checkpoint before you finish or stop, even when you resumed without one and the task is complete.
 
 Run tests as a separate command, such as node --test on its own. Hikitsugi cannot record results from commands joined with edits, pipes or other steps.
 
