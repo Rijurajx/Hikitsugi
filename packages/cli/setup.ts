@@ -25,7 +25,7 @@ const aliases: Record<string, readonly Client[]> = {
 };
 const extras = ["manual", "hooks", "instructions"];
 
-async function choose(flags: string[]) {
+async function choose(flags: string[], detected: readonly Client[]) {
   let options = flags
     .filter((flag) => flag !== "--dry-run")
     .map((flag) => flag.replace(/^--/, ""));
@@ -36,9 +36,13 @@ async function choose(flags: string[]) {
     });
     try {
       const choice = await prompt.question(
-        "Which agents do you use? " +
-          [...clientNames, "copilot", "all"].join(", ") +
-          "\nSeparate names with commas. Add + for AGENTS.md, e.g. claude,cursor+ (default manual): ",
+        (detected.length
+          ? "Found " +
+            detected.map((name) => clients[name].label).join(", ") +
+            ". Press Enter to set them up, or name the agents you use: "
+          : "Which agents do you use? ") +
+          [...clientNames, "copilot", "all", "manual"].join(", ") +
+          "\nSeparate names with commas. Add + for a shared AGENTS.md: ",
       );
       const value = choice.trim().toLowerCase();
       options = value
@@ -46,7 +50,19 @@ async function choose(flags: string[]) {
         .split(/[\s,]+/)
         .filter(Boolean);
       if (value.includes("+")) options.push("instructions");
-      if (!options.length) options = ["manual"];
+      if (!options.length)
+        options = detected.length ? [...detected, "instructions"] : ["manual"];
+      const hooked = hookClients.filter((name) =>
+        options.some((option) => aliases[option]?.includes(name)),
+      );
+      if (hooked.length && process.platform !== "win32") {
+        const answer = await prompt.question(
+          "Also remember each task's goal and test results? This adds local hooks for " +
+            hooked.join(", ") +
+            ". Nothing leaves this computer. [y/N] ",
+        );
+        if (/^y(es)?$/i.test(answer.trim())) options.push("hooks");
+      }
     } finally {
       prompt.close();
     }
@@ -143,8 +159,9 @@ export async function setup(cmd: string, flags: string[]) {
     detected.join(", ") || "none",
   );
   const content = snippets();
-  const selected = await choose(flags);
+  const selected = await choose(flags, detected);
   const create: Target[] = [];
+  const update: Target[] = [];
   if (flags.includes("--hooks"))
     console.log(
       "Local hooks capture short task objectives and recognized test/build exit codes. Review and trust hooks inside the client.",
@@ -162,11 +179,17 @@ export async function setup(cmd: string, flags: string[]) {
   for (const name of selected) {
     const file = targets[name];
     const current = state(name);
-    if (
-      current === "managed" &&
-      fs.readFileSync(file, "utf8") === content[name]
-    ) {
-      console.log("Already configured:", file);
+    // The file is exactly what an earlier version wrote, so nothing is lost.
+    const ours =
+      current === "managed" ||
+      (current === "tracked" && name === "instructions");
+    if (ours) {
+      if (fs.readFileSync(file, "utf8") === content[name])
+        console.log("Already configured:", file);
+      else {
+        update.push(name);
+        console.log("Update", file, "\n" + content[name]);
+      }
       continue;
     }
     const missing =
@@ -200,6 +223,18 @@ export async function setup(cmd: string, flags: string[]) {
     fs.writeFileSync(file, content[name], { flag: "wx" });
     fs.writeFileSync(".hikitsugi/" + name, hash(content[name]));
   }
+  for (const name of update) {
+    fs.writeFileSync(targets[name], content[name]);
+    fs.writeFileSync(".hikitsugi/" + name, hash(content[name]));
+  }
+  if (
+    selected.includes("claude") &&
+    fs.existsSync("CLAUDE.md") &&
+    !fs.readFileSync("CLAUDE.md", "utf8").includes("@AGENTS.md")
+  )
+    console.log(
+      "Claude Code skips AGENTS.md when CLAUDE.md exists. Add a line with @AGENTS.md to CLAUDE.md.",
+    );
   if (selected.includes("claude"))
     console.log(
       "Claude Code asks you to approve project servers the first time you open the checkout.",

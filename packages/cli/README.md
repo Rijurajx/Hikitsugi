@@ -14,13 +14,13 @@ npm install --global hikitsugi
 
 ## Set up a project
 
-Run this inside a Git checkout and name the agents you use. Preview first if you like by adding `--dry-run`.
+Run this inside a Git checkout. Press Enter to set up the agents it finds, or name the ones you use. Add `--dry-run` to preview.
 
 ```sh
-hikitsugi init --claude --kiro --instructions
+hikitsugi init
 ```
 
-Existing config files are never overwritten. You get a snippet to merge instead. For a client without its own option, `hikitsugi init --manual` prints an entry to paste into its MCP settings.
+Files you wrote or edited are never overwritten. You get a snippet to merge instead. For a client without its own option, `hikitsugi init --manual` prints an entry to paste into its MCP settings.
 
 Restart your agents and work as usual. When one stops, open the next in the same folder and branch, and say
 
@@ -30,14 +30,14 @@ Use Hikitsugi to continue where we left off.
 
 ## Commands
 
-| Command               | What it does                                        |
-| --------------------- | --------------------------------------------------- |
-| `hikitsugi init`      | Set up this checkout                                |
-| `hikitsugi start`     | Save a task and next step before you begin          |
-| `hikitsugi status`    | Show the goal, changed files and anything to retest |
-| `hikitsugi open`      | Open the local dashboard                            |
-| `hikitsugi export`    | Write a report to share                             |
-| `hikitsugi uninstall` | Preview removing setup files, then add `--apply`    |
+| Command               | What it does                                              |
+| --------------------- | --------------------------------------------------------- |
+| `hikitsugi init`      | Set up this checkout                                      |
+| `hikitsugi start`     | Save a task and next step before you begin                |
+| `hikitsugi status`    | Show if the work is ready to hand over, and what to check |
+| `hikitsugi open`      | Open the local dashboard                                  |
+| `hikitsugi export`    | Write a report to share                                   |
+| `hikitsugi uninstall` | Preview removing setup files, then add `--apply`          |
 
 ## Privacy
 

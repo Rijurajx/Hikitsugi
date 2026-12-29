@@ -5,7 +5,7 @@ npm install --global hikitsugi
 hikitsugi --help
 ```
 
-Inside your Git project, preview setup and choose your agents. Name the ones you use, such as `claude,cursor`, and add `+` for shared handover instructions.
+Inside your Git project, preview setup and then run it. Press Enter to accept the agents it finds, or name the ones you use.
 
 ```sh
 hikitsugi init --dry-run

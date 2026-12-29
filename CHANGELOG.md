@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0
+
+Not published yet.
+
+**Handovers**
+
+- Start every handover with its state, such as Ready, Incomplete or Needs attention, and a short list of what to check, why and what to do.
+- Explain a change once and list what it affects, in words instead of record IDs. The original `warnings` text is still there.
+- Stop flagging earlier checkpoints of a task when files move on. Only the latest one counts.
+- Point to work saved on other branches. An agent can load it with `get_handover` and `branch`, checked against the files on the current branch.
+- Send the instructions to every connected agent over MCP, so a shared AGENTS.md is no longer required.
+
+**Reliability**
+
+- Keep reading from the local copy if Blackboard cannot start. Saving fails with a clear message.
+- Rebuild a damaged local index from Blackboard, and a damaged Blackboard file from the index. The damaged file is set aside, not deleted.
+- Skip one unreadable record instead of losing the whole handover.
+- Raise the limit from 500 to 5,000 records per branch.
+- Keep one record when agents save the same finding twice.
+
+**Setup**
+
+- Press Enter to set up the agents found on your computer. Hooks are a separate question.
+- Refresh files that an earlier version wrote and you have not edited. Edited files are still left alone.
+- Report config files that point to a Node or Hikitsugi that no longer exists.
+- Explain an unsupported Node version instead of crashing.
+
+**Dashboard and speed**
+
+- Put the state, next step, last test and things to check at the top. Filter records by type and state.
+- Check ignored files in one Git call instead of one per file.
+- Add a benchmark suite with 35 scenarios, including the cases it gets wrong.
+
 ## 0.1.1
 
 Tell agents in the shared AGENTS.md to save a checkpoint before they finish and to run tests as a separate command. A live recovery finished its task but left neither on record. With the new instructions, a repeat of the same recovery left both.

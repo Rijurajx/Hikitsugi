@@ -1,0 +1,498 @@
+{
+  "measuredAt": "2026-12-29",
+  "environment": {
+    "hikitsugi": "0.2.0",
+    "blackboard": "0.2.4",
+    "node": "v24.15.0",
+    "system": "darwin arm64",
+    "processor": "Apple M5",
+    "memoryGB": 24
+  },
+  "detection": [
+    {
+      "method": "Notes alone",
+      "right": 0,
+      "wrong": 0,
+      "missed": 19,
+      "quiet": 38
+    },
+    {
+      "method": "Notes and a Git diff",
+      "right": 9,
+      "wrong": 13,
+      "missed": 10,
+      "quiet": 25
+    },
+    { "method": "Hikitsugi", "right": 17, "wrong": 3, "missed": 2, "quiet": 35 }
+  ],
+  "latency": {
+    "cold": { "samples": 20, "p50": 271.5, "p95": 315.3 },
+    "autosave": { "samples": 20, "p50": 50, "p95": 66.8 }
+  },
+  "scale": [
+    {
+      "records": 100,
+      "handover": { "samples": 20, "p50": 159.4, "p95": 162.3 },
+      "saving": { "samples": 5, "p50": 166.2, "p95": 169.5 },
+      "responseKB": 18.6,
+      "everythingKB": 36.9,
+      "flagged": 4,
+      "storedMB": 0.2,
+      "memoryMB": 112
+    },
+    {
+      "records": 1000,
+      "handover": { "samples": 20, "p50": 166.7, "p95": 173.2 },
+      "saving": { "samples": 5, "p50": 195.3, "p95": 209.9 },
+      "responseKB": 18.6,
+      "everythingKB": 370,
+      "flagged": 74,
+      "storedMB": 1.28,
+      "memoryMB": 139
+    },
+    {
+      "records": 4990,
+      "handover": { "samples": 20, "p50": 219.4, "p95": 229.7 },
+      "saving": { "samples": 5, "p50": 236.8, "p95": 295.4 },
+      "responseKB": 18.7,
+      "everythingKB": 1850.6,
+      "flagged": 268,
+      "storedMB": 6.22,
+      "memoryMB": 433
+    }
+  ],
+  "scenarios": [
+    {
+      "category": "Invalidation",
+      "title": "A setting changes",
+      "setup": "A failure cites config.json worker, and a decision builds on it.",
+      "expected": "Review: Workers are disabled, Use an external queue",
+      "actual": "Review: Workers are disabled, Use an external queue",
+      "outcome": "pass",
+      "ms": 1603,
+      "score": {
+        "records": 4,
+        "wanted": ["Workers are disabled", "Use an external queue"],
+        "flagged": ["Workers are disabled", "Use an external queue"],
+        "git": ["Workers are disabled", "Keep the server on port 80"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "Another setting in the same file changes",
+      "setup": "Records cite worker and port. Only retries changes.",
+      "expected": "No review",
+      "actual": "No review",
+      "outcome": "pass",
+      "ms": 1649,
+      "score": {
+        "records": 4,
+        "wanted": [],
+        "flagged": [],
+        "git": ["Workers are disabled", "Keep the server on port 80"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "The file is reformatted",
+      "setup": "Records cite single JSON keys. Only whitespace changes.",
+      "expected": "No review",
+      "actual": "No review",
+      "outcome": "pass",
+      "ms": 1639,
+      "score": {
+        "records": 4,
+        "wanted": [],
+        "flagged": [],
+        "git": ["Workers are disabled", "Keep the server on port 80"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A dependency version changes",
+      "setup": "A decision cites the dependencies in package.json.",
+      "expected": "Review: Redis 4 lacks streams support",
+      "actual": "Review: Redis 4 lacks streams support",
+      "outcome": "pass",
+      "ms": 1403,
+      "score": {
+        "records": 3,
+        "wanted": ["Redis 4 lacks streams support"],
+        "flagged": ["Redis 4 lacks streams support"],
+        "git": ["Redis 4 lacks streams support", "Package name stays demo"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "An unrelated dependency changes",
+      "setup": "The decision is about redis. Only lodash changes.",
+      "expected": "No review",
+      "actual": "Review: Redis 4 lacks streams support",
+      "outcome": "miss",
+      "note": "Evidence reaches top-level JSON keys only, so any dependency change raises a flag.",
+      "ms": 1023,
+      "score": {
+        "records": 2,
+        "wanted": [],
+        "flagged": ["Redis 4 lacks streams support"],
+        "git": ["Redis 4 lacks streams support"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A cited file is deleted",
+      "setup": "A record cites src/queue.ts.",
+      "expected": "Review: Queue module has no retries",
+      "actual": "Review: Queue module has no retries",
+      "outcome": "pass",
+      "ms": 1385,
+      "score": {
+        "records": 3,
+        "wanted": ["Queue module has no retries"],
+        "flagged": ["Queue module has no retries"],
+        "git": ["Queue module has no retries"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A cited file is renamed without edits",
+      "setup": "A record cites src/queue.ts, which moves unchanged.",
+      "expected": "No review",
+      "actual": "Review: Queue module has no retries",
+      "outcome": "miss",
+      "note": "The advice still holds, but the cited path is gone. Hikitsugi asks for a review.",
+      "ms": 1304,
+      "score": {
+        "records": 3,
+        "wanted": [],
+        "flagged": ["Queue module has no retries"],
+        "git": ["Queue module has no retries"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A cited file moves and changes",
+      "setup": "A record cites src/queue.ts, which moves and gains retries.",
+      "expected": "Review: Queue module has no retries",
+      "actual": "Review: Queue module has no retries",
+      "outcome": "pass",
+      "ms": 1302,
+      "score": {
+        "records": 3,
+        "wanted": ["Queue module has no retries"],
+        "flagged": ["Queue module has no retries"],
+        "git": ["Queue module has no retries"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "Only a comment changes in a cited file",
+      "setup": "A record cites the whole of src/queue.ts.",
+      "expected": "No review",
+      "actual": "Review: Queue module has no retries",
+      "outcome": "miss",
+      "note": "Whole-file evidence cannot tell a comment from code.",
+      "ms": 1338,
+      "score": {
+        "records": 3,
+        "wanted": [],
+        "flagged": ["Queue module has no retries"],
+        "git": ["Queue module has no retries"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A change four links away",
+      "setup": "Each decision builds on the one before.",
+      "expected": "Review: Workers are disabled, Use an external queue, Run Redis in production, Budget for a Redis host",
+      "actual": "Review: Workers are disabled, Use an external queue, Run Redis in production, Budget for a Redis host",
+      "outcome": "pass",
+      "ms": 1865,
+      "score": {
+        "records": 5,
+        "wanted": [
+          "Workers are disabled",
+          "Use an external queue",
+          "Run Redis in production",
+          "Budget for a Redis host"
+        ],
+        "flagged": [
+          "Workers are disabled",
+          "Use an external queue",
+          "Run Redis in production",
+          "Budget for a Redis host"
+        ],
+        "git": ["Workers are disabled"]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "Two causes change together",
+      "setup": "Separate decisions cite a setting and a source file.",
+      "expected": "Review: Workers are disabled, Use an external queue, Queue module has no retries",
+      "actual": "Review: Workers are disabled, Use an external queue, Queue module has no retries",
+      "outcome": "pass",
+      "ms": 2252,
+      "score": {
+        "records": 6,
+        "wanted": [
+          "Workers are disabled",
+          "Use an external queue",
+          "Queue module has no retries"
+        ],
+        "flagged": [
+          "Workers are disabled",
+          "Use an external queue",
+          "Queue module has no retries"
+        ],
+        "git": [
+          "Workers are disabled",
+          "Keep the server on port 80",
+          "Queue module has no retries"
+        ]
+      }
+    },
+    {
+      "category": "Invalidation",
+      "title": "A change is reverted",
+      "setup": "worker is enabled and then disabled again.",
+      "expected": "No review",
+      "actual": "No review",
+      "outcome": "pass",
+      "ms": 1834,
+      "score": { "records": 4, "wanted": [], "flagged": [], "git": [] }
+    },
+    {
+      "category": "Invalidation",
+      "title": "The agent cited nothing",
+      "setup": "The worker decision was saved without evidence.",
+      "expected": "Review: Workers are disabled, Use an external queue",
+      "actual": "No review",
+      "outcome": "miss",
+      "note": "Hikitsugi can only follow evidence and links an agent recorded.",
+      "ms": 1233,
+      "score": {
+        "records": 3,
+        "wanted": ["Workers are disabled", "Use an external queue"],
+        "flagged": [],
+        "git": ["Keep the server on port 80"]
+      }
+    },
+    {
+      "category": "Git",
+      "title": "The change is staged",
+      "setup": "worker is enabled and staged.",
+      "expected": "Review: Workers are disabled, Use an external queue",
+      "actual": "Review: Workers are disabled, Use an external queue",
+      "outcome": "pass",
+      "ms": 1527,
+      "score": {
+        "records": 4,
+        "wanted": ["Workers are disabled", "Use an external queue"],
+        "flagged": ["Workers are disabled", "Use an external queue"],
+        "git": ["Workers are disabled", "Keep the server on port 80"]
+      }
+    },
+    {
+      "category": "Git",
+      "title": "The change is committed",
+      "setup": "worker is enabled and committed.",
+      "expected": "Review: Workers are disabled, Use an external queue",
+      "actual": "Review: Workers are disabled, Use an external queue",
+      "outcome": "pass",
+      "ms": 1514,
+      "score": {
+        "records": 4,
+        "wanted": ["Workers are disabled", "Use an external queue"],
+        "flagged": ["Workers are disabled", "Use an external queue"],
+        "git": ["Workers are disabled", "Keep the server on port 80"]
+      }
+    },
+    {
+      "category": "Review",
+      "title": "A rejected approach works again",
+      "setup": "The user invalidates the failure a decision was built on.",
+      "expected": "Review: Use an external queue",
+      "actual": "Review: Use an external queue",
+      "outcome": "pass",
+      "ms": 1449,
+      "score": {
+        "records": 2,
+        "wanted": ["Use an external queue"],
+        "flagged": ["Use an external queue"],
+        "git": []
+      }
+    },
+    {
+      "category": "Continuity",
+      "title": "A session ends with nothing saved",
+      "setup": "Hooks saw a goal and a failing test. One file changed.",
+      "expected": "The goal, file and failure are returned, marked Incomplete.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 492
+    },
+    {
+      "category": "Continuity",
+      "title": "A complete handover",
+      "setup": "A checkpoint is saved, a test passes and nothing changes after.",
+      "expected": "Ready, with no warnings, even though the work is uncommitted.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 770
+    },
+    {
+      "category": "Continuity",
+      "title": "Edits after the last checkpoint",
+      "setup": "A checkpoint is saved, then another file changes.",
+      "expected": "The new file is listed as unreported work.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 606
+    },
+    {
+      "category": "Continuity",
+      "title": "A blocker is reported",
+      "setup": "The last checkpoint names a blocker.",
+      "expected": "The blocker is in the list of things to check.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 591
+    },
+    {
+      "category": "Continuity",
+      "title": "Two agents disagree",
+      "setup": "One decision is recorded as conflicting with another.",
+      "expected": "Both are held for review and the state is Needs attention.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 1192
+    },
+    {
+      "category": "Continuity",
+      "title": "A long task with many checkpoints",
+      "setup": "Twenty checkpoints cite a file that changes each time.",
+      "expected": "Only the latest speaks for the task, so nothing is flagged.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 5242
+    },
+    {
+      "category": "Retrieval",
+      "title": "One task among many",
+      "setup": "Forty decisions belong to four other tasks.",
+      "expected": "Every record of the requested task comes first.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 9489
+    },
+    {
+      "category": "Retrieval",
+      "title": "A repeated finding",
+      "setup": "Three agents record the same failure under different keys.",
+      "expected": "One record is kept, and it is recorded again once it changes.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 1417
+    },
+    {
+      "category": "Git",
+      "title": "A new branch",
+      "setup": "Work is saved on main, then a new branch is created.",
+      "expected": "The branch starts empty and points to the work on main.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 647
+    },
+    {
+      "category": "Git",
+      "title": "Loading another branch",
+      "setup": "The setting behind a decision on main differs on this branch.",
+      "expected": "The records load, checked against this branch's files.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 1287
+    },
+    {
+      "category": "Git",
+      "title": "A merged and deleted branch",
+      "setup": "A feature branch is merged into main and removed.",
+      "expected": "Its memory can still be loaded by name.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 974
+    },
+    {
+      "category": "Git",
+      "title": "Detached HEAD",
+      "setup": "An old commit is checked out directly.",
+      "expected": "Its memory stays separate from main.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 630
+    },
+    {
+      "category": "Git",
+      "title": "A second worktree",
+      "setup": "Another worktree is opened from the same repository.",
+      "expected": "It refuses to run until it has its own setup.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 224
+    },
+    {
+      "category": "Reliability",
+      "title": "The local index is damaged",
+      "setup": "index.sqlite is overwritten with text.",
+      "expected": "Records return from Blackboard and lost reviews are reported.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 629
+    },
+    {
+      "category": "Reliability",
+      "title": "The Blackboard file is damaged",
+      "setup": "state.json is cut in half.",
+      "expected": "Records return from the local index and saving still works.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 1188
+    },
+    {
+      "category": "Reliability",
+      "title": "One record is unreadable",
+      "setup": "One of three stored entries is cut short.",
+      "expected": "The other two load and the damage is reported.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 933
+    },
+    {
+      "category": "Reliability",
+      "title": "Blackboard cannot start",
+      "setup": "The upstream server fails to launch.",
+      "expected": "Reads use the local copy, and saving fails with a clear message.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 636
+    },
+    {
+      "category": "Reliability",
+      "title": "More changed files than are compared",
+      "setup": "Forty new files are added.",
+      "expected": "The list is marked partial instead of looking complete.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 217
+    },
+    {
+      "category": "Reliability",
+      "title": "A secret in a report",
+      "setup": "An agent saves a password and an API key in its notes.",
+      "expected": "Neither is stored in any file.",
+      "actual": "As expected",
+      "outcome": "pass",
+      "ms": 358
+    }
+  ]
+}

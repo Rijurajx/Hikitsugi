@@ -3,6 +3,7 @@ import { marked } from "marked";
 import { commands } from "../../packages/cli/commands.ts";
 import { clients } from "../../packages/cli/integrations.ts";
 import { project } from "./project.ts";
+import bench from "../../fixtures/bench/results.json" with { type: "json" };
 import data from "../../fixtures/demo/results.json" with { type: "json" };
 const out = "apps/web/dist";
 fs.mkdirSync(out, { recursive: true });
@@ -13,6 +14,7 @@ for (const [source, name] of [
   ["apps/web/mark.svg", "mark.svg"],
   ["apps/web/paper.svg", "paper.svg"],
   ["apps/web/art/sakura-2400.webp", "sakura-2400.webp"],
+  ["apps/web/art/dashboard.webp", "dashboard.webp"],
   ["apps/web/art/sakura-1200.webp", "sakura-1200.webp"],
   [
     fonts + "playfair-display/files/playfair-display-latin-wght-normal.woff2",
@@ -76,6 +78,7 @@ const states = [
     "Replay",
   ],
 ];
+const ours = bench.detection.find((row) => row.method === "Hikitsugi")!;
 const example = `<section class="panel" id="example"><div class="row"><strong>Interactive example</strong><button data-next="0">Reset</button></div><div aria-live="polite">${states.map(([agent, title, body, action], i) => `<div data-step ${i ? "hidden" : ""}><div class="row"><small>${agent} / background jobs</small><small>${i + 1} of 5</small></div><pre>config.json    <b class="${i >= 2 ? "warn" : ""}">worker: ${i >= 2}</b></pre><h3 class="${i === 2 ? "warn" : ""}">${escape(title)}</h3><p>${escape(body)}</p><p>Keep JSON logs · Active</p>${i === 1 ? "<details><summary>Recorded handover</summary><pre>" + escape(JSON.stringify(data.handover, null, 2)) + "</pre></details>" : ""}<div class="row"><button class="primary" data-next="${(i + 1) % 5}">${action}</button><small>Recorded fixture</small></div></div>`).join("")}</div></section>`;
 const credit =
   '<a href="https://github.com/dl1683/irys-stateful-swarms">Stateful Swarms</a> · MIT · @iqidis/blackboard-mcp 0.2.4';
@@ -148,7 +151,9 @@ page(
   `<section class="hero"><!--top--><div class="intro"><p>${headline} Hikitsugi remembers what you tried, what failed and what changed.</p><div class="actions">${command(install, "Copy install command")}<a class="button primary" href="/docs/">Get started <span aria-hidden="true">→</span></a></div></div>${scene}<div class="note"><h2>Pick Up Where You Left Off</h2><p>All your agents share one memory, kept inside your checkout.</p>${icons}<small>Free and open source. MIT license.</small></div></section>
 <main><section class="band"><h2>Agents stop. The work carries on.</h2><p>Hikitsugi (<span lang="ja">引き継ぎ</span>) is Japanese for handing work over. When credits run out or a session crashes, the next agent opens the same branch and sees where things stand.</p><div class="columns"><section><h3>Resume the task</h3><p>See changed files, the last goal and the next step. Optional hooks add the latest test results.</p></section><section><h3>Catch stale advice</h3><p>When a setting changes, Hikitsugi follows it back to every decision that relied on it.</p></section><section><h3>Keep it local</h3><p>Memory lives in your checkout. You review the evidence and decide what to retire.</p></section></div></section>
 <section class="band"><h2>Watch a handover</h2><p>One agent hits a failing test. Another picks up the work, and then the facts change.</p>${example}</section>
+<section class="band"><h2>Know what to check first</h2><p>Every handover says if the work is ready to pick up. When something changed, you see what it affects and what to do about it.</p><img class="shot" src="/dashboard.webp" width="2240" height="1480" loading="lazy" alt="Hikitsugi dashboard showing a goal, the next step, a passing test, and a warning that a changed setting affects two earlier records"><p class="fine">The local dashboard, with example data. In our <a href="/benchmarks/">benchmark</a>, Hikitsugi flagged ${ours.right} of ${ours.right + ours.missed} outdated notes and raised ${ours.wrong} false alarms.</p></section>
 <section class="band"><h2>Bring any agent</h2><p>Hikitsugi speaks MCP, the protocol coding agents already share. Set up the ones you use, and switch whenever you like.</p><ul class="agents">${agents}<li>Any MCP client<code>--manual</code></li></ul><p class="fine">${project.clients}</p></section>
+<section class="band"><h2>Built on Stateful Swarms</h2><p>Hikitsugi uses the open source Blackboard from Stateful Swarms as its shared memory, and connects it to your code.</p><div class="columns"><section><h3>Your agents</h3><p>Any agent connects through MCP. It asks for a handover, and saves decisions as it works.</p></section><section><h3>Hikitsugi</h3><p>Records changed files, goals and tests. Links each decision to the setting it relied on, and checks it again before every handover.</p></section><section><h3>Blackboard</h3><p><a href="https://github.com/dl1683/irys-stateful-swarms">Stateful Swarms</a> stores the findings that agents share. Hikitsugi uses the published package unchanged.</p></section></div></section>
 <section class="band" id="start"><h2>Start here, or send your agent</h2><p>Every command is ready to copy.</p><div class="columns two"><section><h3>For people</h3><p>Install it once, then set up each project with one command.</p>${command(install, "Copy install command for people")}<p><a href="/docs/">Read the guide</a></p></section><section><h3>For agents</h3><p>Paste this into any coding agent that can read a link.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p><a href="/docs/agents/">Read the agent instructions</a></p></section></div></section></main>`,
 );
 page(
@@ -174,21 +179,57 @@ page(
   "Instructions for agents",
   `<h1>Instructions for agents</h1>${audience(true)}<div class="start"><p>Paste this into your agent. It reads the plain Markdown version of this page.</p>${command(agentPrompt, "Copy prompt for agents", true)}<p>Or fetch the file directly.</p>${command("curl -fsSL " + agentGuide, "Copy fetch command", true)}</div>${contents(markdown("docs/agents.md").replace(/<h1>.*?<\/h1>/, ""))}`,
 );
-if (
-  data.samples.length !== 3 ||
-  !data.samples.every(
-    (s) =>
-      Number.isFinite(s.ms) &&
-      Number.isInteger(s.bytes) &&
-      Number.isInteger(s.decisions) &&
-      typeof s.stale === "boolean",
-  )
-)
-  throw Error("Invalid measurements");
+const table = (head: string[], rows: (string | number)[][]) =>
+  `<div class="table" tabindex="0"><table><thead><tr>${head.map((cell) => `<th>${cell}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${escape(String(cell))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const matched = bench.scenarios.filter((s) => s.outcome === "pass").length;
+const machine = bench.environment;
+const results: Record<string, string> = {
+  pass: "Correct",
+  miss: "Wrong",
+  fail: "Failed",
+};
 page(
   "benchmarks",
   "Benchmarks",
-  `<article><h1>Retrieving a handover</h1><p>${escape(data.environment.join(" · "))}</p><div class="table" tabindex="0"><table><thead><tr><th>Input</th><th>ms</th><th>Bytes</th><th>Decisions</th><th>Stale flag</th></tr></thead><tbody>${data.samples.map((s) => `<tr><td>${escape(s.method)}</td><td>${s.ms}</td><td>${s.bytes}</td><td>${s.decisions}/2</td><td>${s.stale ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table></div>${markdown("docs/benchmarks.md")}</article>`,
+  `<article><h1>Does it flag the right notes?</h1><p>We changed a project in ${bench.scenarios.filter((s) => "score" in s).length} ways and checked which saved notes were flagged for a recheck. ${ours.right + ours.missed} notes needed one.</p>${table(
+    ["Method", "Found", "Missed", "False alarms"],
+    bench.detection.map((row) => [
+      row.method,
+      `${row.right} of ${row.right + row.missed}`,
+      row.missed,
+      row.wrong,
+    ]),
+  )}<h2>Every scenario</h2><p>${matched} of ${bench.scenarios.length} matched their labels. The ones it got wrong are included.</p>${[
+    ...new Set(bench.scenarios.map((s) => s.category)),
+  ]
+    .map(
+      (category) =>
+        `<h3>${category}</h3>${table(
+          ["Scenario", "Expected", "Result"],
+          bench.scenarios
+            .filter((s) => s.category === category)
+            .map((s) => [
+              s.title + ". " + s.setup,
+              s.expected,
+              results[s.outcome] +
+                (s.outcome === "pass" ? "" : ". " + s.actual) +
+                ("note" in s && s.note ? ". " + s.note : ""),
+            ]),
+        )}`,
+    )
+    .join(
+      "",
+    )}<h2>Larger projects</h2><p>Typical time is the median. The reply stays the same size because Hikitsugi sends the most relevant records and says how many it left out.</p>${table(
+    ["Records", "Handover", "95% within", "Save", "Reply", "All records"],
+    bench.scale.map((row) => [
+      row.records.toLocaleString("en"),
+      row.handover.p50 + " ms",
+      row.handover.p95 + " ms",
+      row.saving ? row.saving.p50 + " ms" : "Not measured",
+      row.responseKB + " KB",
+      row.everythingKB + " KB",
+    ]),
+  )}<p>Measured ${bench.measuredAt} with Hikitsugi ${machine.hikitsugi}, Blackboard ${machine.blackboard} and Node ${machine.node} on ${escape(machine.processor)} with ${machine.memoryGB} GB. The server used ${bench.scale.at(-1)!.memoryMB} MB of memory at the largest size.</p>${markdown("docs/benchmarks.md")}</article>`,
 );
 page(
   "changelog",

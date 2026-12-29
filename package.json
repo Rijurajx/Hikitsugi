@@ -5,13 +5,14 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "build": "pnpm cli && pnpm web",
-    "cli": "esbuild packages/cli/main.ts --bundle --platform=node --format=esm --packages=external --outfile=packages/cli/dist/main.js && vite build apps/dashboard --outDir ../../packages/cli/dist/ui --emptyOutDir",
+    "cli": "esbuild packages/cli/main.ts --bundle --platform=node --format=esm --packages=external --outfile=packages/cli/dist/main.js && esbuild packages/cli/start.ts --platform=node --format=esm --outfile=packages/cli/dist/hikitsugi.js && vite build apps/dashboard --outDir ../../packages/cli/dist/ui --emptyOutDir",
+    "bench": "pnpm cli && node fixtures/bench/run.ts",
     "demo": "pnpm cli && node fixtures/demo/run.ts",
     "web": "node apps/web/build.ts",
     "preview": "vite preview apps/web",
     "dev": "pnpm web && pnpm preview",
     "check": "tsc && prettier --check . && eslint .",
-    "test": "pnpm demo && node fixtures/hooks.ts && node fixtures/paths.ts && node fixtures/clients.ts && node fixtures/handover.ts && pnpm web && node fixtures/browser.ts"
+    "test": "pnpm demo && node fixtures/hooks.ts && node fixtures/paths.ts && node fixtures/setup.ts && node fixtures/clients.ts && node fixtures/handover.ts && node fixtures/bench/run.ts --check && pnpm web && node fixtures/browser.ts"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^6.0.1",

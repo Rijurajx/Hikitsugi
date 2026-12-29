@@ -5,7 +5,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Item } from "../core/index.ts";
 
-export async function connect(dir: string) {
+// Blackboard rewrites its whole state file on each save and Hikitsugi rereads it.
+// fixtures/bench measures what that costs as a board grows.
+export const LIMIT = 5000;
+
+export async function connect(dir: string, known: () => Item[]) {
   const client = new Client({ name: "hikitsugi", version: "1" });
   await client.connect(
     new StdioClientTransport({
@@ -24,6 +28,17 @@ export async function connect(dir: string) {
   }
   try {
     const boards = (await call("bb_list")).blackboards;
+    // Upstream skips a state file it cannot parse, which looks like an empty
+    // board. Set it aside and restore the reports from the local index.
+    const store = path.join(dir, ".blackboard");
+    const damaged =
+      !boards.length &&
+      fs.existsSync(store) &&
+      fs
+        .readdirSync(store)
+        .some((id) => fs.existsSync(path.join(store, id, "state.json")));
+    const restore = damaged ? known() : [];
+    if (damaged) fs.renameSync(store, store + ".damaged-" + Date.now());
     const { blackboard_id } =
       boards[0] ?? (await call("bb_create", { task: "Hikitsugi v1" }));
     if (!/^[a-f0-9]{8}$/.test(blackboard_id) || boards.length > 1)
@@ -31,11 +46,36 @@ export async function connect(dir: string) {
     async function read(): Promise<Item[]> {
       const { entries } = await call("bb_get_state", {
         blackboard_id,
-        max_entries: 501,
+        max_entries: LIMIT + 1,
       });
-      if (entries.length > 500) throw Error("Board exceeds 500 records");
-      return entries.map((e: { content: string }) => JSON.parse(e.content));
+      if (entries.length > LIMIT)
+        throw Error("Board exceeds " + LIMIT + " records");
+      unreadable = 0;
+      return entries.flatMap((e: { content: string }) => {
+        try {
+          const item = JSON.parse(e.content);
+          if (
+            typeof item.id === "string" &&
+            Array.isArray(item.links) &&
+            Array.isArray(item.evidence)
+          )
+            return [item];
+        } catch {
+          // Count it below. One bad entry must not hide the others.
+        }
+        unreadable++;
+        return [];
+      });
     }
+    let unreadable = 0;
+    if (restore.length)
+      await call("bb_add_entries", {
+        blackboard_id,
+        entries: restore.map((item) => ({
+          type: "observation",
+          content: JSON.stringify(item),
+        })),
+      });
     // The caller holds the branch's SQLite write lock throughout this exchange.
     const pending = path.join(dir, "pending.json");
     async function publish(item: Item) {
@@ -58,6 +98,7 @@ export async function connect(dir: string) {
         }
         return items;
       },
+      unreadable: () => unreadable,
       close: () => client.close(),
       async append(item: Item) {
         fs.writeFileSync(pending + ".tmp", JSON.stringify(item), {

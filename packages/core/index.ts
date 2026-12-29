@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
+import type { Cause, Row } from "./health.ts";
 
 export function git(...args: string[]) {
   return execFileSync(
@@ -17,6 +18,18 @@ export function optionalGit(...args: string[]) {
   } catch {
     return "";
   }
+}
+// One Git process answers for every path. Exit 1 means none are ignored.
+function ignoredPaths(files: string[]) {
+  if (!files.length) return new Set<string>();
+  const result = spawnSync(
+    "git",
+    ["--no-optional-locks", "check-ignore", "--no-index", "-z", "--stdin"],
+    { input: files.join("\0") + "\0", encoding: "utf8", timeout: 5000 },
+  );
+  if (result.status !== 0 && result.status !== 1)
+    throw Error("Git could not check ignored paths");
+  return new Set(result.stdout.split("\0").filter(Boolean));
 }
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function context() {
@@ -121,19 +134,18 @@ export function snapshot(
     } else for (const file of entries) if (file) paths.set(file, "created");
     for (const file of untracked.split("\0"))
       if (file) paths.set(file, paths.has(file) ? "modified" : "created");
-    let candidates = 0;
+    const eligible = [...paths.keys()]
+      .filter((file) => file.length <= 180 && eligiblePath(file))
+      .slice(0, 100);
+    const candidates = new Set(eligible);
+    const ignored = ignoredPaths(eligible);
     for (const [file, change] of paths) {
-      if (
-        file.length > 180 ||
-        !eligiblePath(file) ||
-        files.length >= 30 ||
-        ++candidates > 100
-      ) {
+      if (!candidates.has(file) || files.length >= 30) {
         skip(file);
         continue;
       }
       try {
-        const ref = inspect({ path: file });
+        const ref = inspect({ path: file }, ignored);
         if (ref.fingerprint || !fs.lstatSync(file, { throwIfNoEntry: false }))
           files.push({ ...ref, change: ref.fingerprint ? change : "deleted" });
         else skip(file);
@@ -281,14 +293,17 @@ function eligiblePath(file: string) {
     )
   );
 }
-export function inspect({ path: file, key }: Ref): Ref {
+export function inspect(
+  { path: file, key }: Ref,
+  ignored = ignoredPaths([file]),
+): Ref {
   if (
     !eligiblePath(file) ||
     (key !== undefined &&
       (!key ||
         clean(key) !== key ||
         /secret|password|token|credential/i.test(key))) ||
-    optionalGit("check-ignore", "--no-index", "--", file)
+    ignored.has(file)
   )
     throw Error("Unsafe or ignored evidence path");
   try {
@@ -312,7 +327,14 @@ export function inspect({ path: file, key }: Ref): Ref {
     return { path: file, key };
   }
 }
-export function evaluate(items: Item[]) {
+// Fingerprints are one-way. These few values are common enough to name.
+const literals = new Map(["true", "false", "null"].map((v) => [hash(v), v]));
+
+export function evaluate(items: Item[]): Row[] {
+  const paths = [
+    ...new Set(items.flatMap((item) => item.evidence.map((ref) => ref.path))),
+  ].filter(eligiblePath);
+  const ignored = ignoredPaths(paths);
   const checks = new Map<string, string | undefined>();
   const records = new Map(items.map((item) => [item.id, item]));
   return items.map((item) => {
@@ -320,6 +342,9 @@ export function evaluate(items: Item[]) {
       item.state === "suspect"
         ? item.id + " review requested: " + item.reason
         : "";
+    let cause: Cause | undefined = warning
+      ? { change: "review", trail: [item.id] }
+      : undefined;
     // A checkpoint linking to an earlier one continues it. The earlier report
     // is history, so its files may move on, but its own prerequisites still count.
     const queue = [{ id: item.id, trail: [item.id], depth: 1, history: false }],
@@ -334,13 +359,17 @@ export function evaluate(items: Item[]) {
         (history && ["archived", "superseded"].includes(record?.state ?? ""));
       if (!record || !usable || depth > 16) {
         warning = trail.join(" → ") + " unavailable or inactive";
+        cause = {
+          change: record?.state === "suspect" ? "review" : "inactive",
+          trail,
+        };
         break;
       }
       for (const ref of history ? [] : record.evidence) {
         const key = JSON.stringify([ref.path, ref.key]);
         if (!checks.has(key)) {
           try {
-            checks.set(key, inspect(ref).fingerprint);
+            checks.set(key, inspect(ref, ignored).fingerprint);
           } catch {
             checks.set(key, undefined);
           }
@@ -351,6 +380,14 @@ export function evaluate(items: Item[]) {
             [...trail, ref.path + (ref.key ? "#" + ref.key : "")].join(" → ") +
             (live ? " changed" : " unavailable") +
             ". Retest before relying on this.";
+          cause = {
+            change: live ? "changed" : "missing",
+            trail,
+            path: ref.path,
+            key: ref.key,
+            before: literals.get(ref.fingerprint ?? ""),
+            now: literals.get(live ?? ""),
+          };
           break;
         }
       }
@@ -370,19 +407,101 @@ export function evaluate(items: Item[]) {
       ...item,
       state: item.state === "active" && warning ? "suspect" : item.state,
       warning: ["active", "suspect"].includes(item.state) ? warning : "",
+      cause: ["active", "suspect"].includes(item.state) ? cause : undefined,
     };
   });
 }
+function open(file: string) {
+  const db = new DatabaseSync(file);
+  try {
+    db.exec(
+      "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES records(id), body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS autosave(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS activity(id TEXT PRIMARY KEY,body TEXT NOT NULL); PRAGMA user_version=3",
+    );
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
 export function index(dir: string) {
-  const db = new DatabaseSync(path.join(dir, "index.sqlite"));
-  db.exec(
-    "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES records(id), body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS autosave(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS activity(id TEXT PRIMARY KEY,body TEXT NOT NULL); PRAGMA user_version=3",
+  const file = path.join(dir, "index.sqlite");
+  try {
+    return open(file);
+  } catch (error) {
+    // Only SQLITE_CORRUPT and SQLITE_NOTADB mean the file itself is damaged.
+    const code = Number((error as { errcode?: number }).errcode) & 0xff;
+    if (code !== 11 && code !== 26) throw error;
+    // Blackboard still holds the reports. Set the damaged index aside.
+    const suffix = ".damaged-" + Date.now();
+    for (const end of ["", "-wal", "-shm"])
+      if (fs.existsSync(file + end))
+        fs.renameSync(file + end, file + suffix + end);
+    return open(file);
+  }
+}
+type Reviewed = { items: Item[]; rows: Row[] };
+// Apply local reviews and explicit conflicts, then check current evidence.
+export function assemble(db: DatabaseSync, items: Item[]): Reviewed {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  for (const row of db
+    .prepare("SELECT body FROM reviews ORDER BY rowid")
+    .all()) {
+    const update = JSON.parse(String(row.body));
+    const item = byId.get(update.id);
+    if (item) Object.assign(item, update);
+  }
+  const visible = items.filter((i) => i.state !== "deleted");
+  const disputes = new Map<string, Item>();
+  for (const item of visible)
+    for (const id of item.conflicts_with ?? []) {
+      const other = byId.get(id);
+      if (item.state === "active" && !disputes.has(id)) disputes.set(id, item);
+      if (other?.state === "active" && !disputes.has(item.id))
+        disputes.set(item.id, other);
+    }
+  const rows = evaluate(
+    visible.map((item) => {
+      const other = disputes.get(item.id);
+      return other && item.state === "active"
+        ? {
+            ...item,
+            state: "suspect",
+            reason: "Conflicting report: " + other.summary,
+          }
+        : item;
+    }),
   );
-  return db;
+  return { items: visible, rows: markHistory(rows) };
+}
+export function cached(db: DatabaseSync): Item[] {
+  return db
+    .prepare("SELECT body FROM records ORDER BY rowid")
+    .all()
+    .map((row) => JSON.parse(String(row.body)));
+}
+// Branch folders are named by hash, so find them through known branch names.
+export function branchNames() {
+  const names = new Set(
+    optionalGit("for-each-ref", "--format=%(refname)", "refs/heads").split(
+      "\n",
+    ),
+  );
+  for (const entry of fs.readdirSync(".hikitsugi", { withFileTypes: true })) {
+    const file = path.join(".hikitsugi", entry.name, "branch");
+    if (entry.isDirectory() && fs.existsSync(file))
+      names.add(fs.readFileSync(file, "utf8"));
+  }
+  return [...names].filter((name) => name.startsWith("refs/heads/"));
+}
+export function openBranch(branch: string) {
+  const file = path.resolve(".hikitsugi", hash(branch), "index.sqlite");
+  return fs.existsSync(file)
+    ? new DatabaseSync(file, { readOnly: true })
+    : undefined;
 }
 export function search(
   db: DatabaseSync,
-  rows: ReturnType<typeof evaluate>,
+  rows: Row[],
   query: string,
   limit: number,
 ) {
@@ -412,31 +531,47 @@ export function search(
     )
     .slice(0, limit);
 }
+// Only the newest checkpoint of a task speaks for it. Earlier ones are history.
+export function markHistory(rows: Row[]): Row[] {
+  const latest = new Map(
+    rows
+      .filter(
+        (r) =>
+          r.kind === "checkpoint" && ["active", "suspect"].includes(r.state),
+      )
+      .map((r) => [r.task, r.id]),
+  );
+  return rows.map((r) =>
+    r.kind === "checkpoint" && latest.has(r.task) && latest.get(r.task) !== r.id
+      ? { ...r, history: true }
+      : r,
+  );
+}
 export function brief(
-  rows: ReturnType<typeof evaluate>,
+  rows: Row[],
   task = "",
   files: string[] = [],
   budget = 4000,
 ) {
-  const score = (r: (typeof rows)[number]) =>
+  const score = (r: Row) =>
     Number(r.task === task) * 20 +
     Number(r.evidence.some((e) => files.includes(e.path))) * 10 +
     Number(r.state === "active") * 4 +
-    Number(!!r.evidence.length);
-  const ranked = rows
-    .filter((r) => ["active", "suspect"].includes(r.state))
-    .reverse()
-    .sort((a, b) => score(b) - score(a));
-  const checkpoints = rows.filter(
-    (r) => r.kind === "checkpoint" && ["active", "suspect"].includes(r.state),
-  );
-  const goal = checkpoints.filter((r) => !task || r.task === task).at(-1);
+    Number(!!r.evidence.length) -
+    Number(!!r.history) * 40;
+  const live = rows.filter((r) => ["active", "suspect"].includes(r.state));
+  const ranked = live.slice().reverse();
+  ranked.sort((a, b) => score(b) - score(a));
+  const goal = live
+    .filter((r) => r.kind === "checkpoint" && (!task || r.task === task))
+    .at(-1);
   const verified = rows
     .filter(
       (r) => r.state === "active" && r.verified && (!task || r.task === task),
     )
     .sort((a, b) => a.verified!.localeCompare(b.verified!))
     .at(-1);
+  const warnings = ranked.filter((r) => r.warning && !r.history);
   const result = {
     recovery: goal ? recovery(goal) : undefined,
     lastVerified: verified?.reason,
@@ -445,17 +580,27 @@ export function brief(
     next: goal?.next_step,
     blockers: goal?.blockers,
     checkpointState: goal?.state,
-    tasks: [...new Set(ranked.map((r) => r.task).filter(Boolean))],
-    warnings: ranked.filter((r) => r.warning).map((r) => r.warning),
-    records: [] as typeof rows,
+    tasks: [...new Set(ranked.map((r) => r.task).filter(Boolean))].slice(0, 20),
+    // Long projects can hold hundreds. The health summary groups them by cause.
+    warnings: warnings.slice(0, 20).map((r) => r.warning),
+    warningCount: warnings.length,
+    records: [] as Row[],
     omitted: [] as string[],
+    omittedCount: 0,
     budget,
   };
+  let size = JSON.stringify(result).length;
   for (const record of ranked) {
-    const r = { ...record, baseline: undefined };
-    if (JSON.stringify(result).length + JSON.stringify(r).length > budget * 4)
-      result.omitted.push(r.id);
-    else result.records.push(r);
+    // The warning text and links already carry what cause and history say.
+    const r = { ...record, baseline: undefined, cause: undefined };
+    const length = JSON.stringify(r).length;
+    if (size + length > budget * 4) {
+      result.omittedCount++;
+      if (result.omitted.length < 20) result.omitted.push(r.id);
+    } else {
+      size += length;
+      result.records.push(r);
+    }
   }
   return result;
 }

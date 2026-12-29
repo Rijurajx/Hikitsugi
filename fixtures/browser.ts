@@ -29,6 +29,13 @@ for (const file of fs.readdirSync("apps/web/dist", {
       target,
     );
 }
+// Published figures must match the recorded results.
+const { detection } = JSON.parse(
+  fs.readFileSync("fixtures/bench/results.json", "utf8"),
+);
+const readme = fs.readFileSync("README.md", "utf8").replace(/ +/g, " ");
+for (const { right, missed, wrong } of detection)
+  assert(readme.includes(`| ${right} of ${right + missed} | ${wrong} |`));
 const agentGuide = fs.readFileSync("apps/web/dist/agents.md", "utf8");
 for (const [name, schema] of Object.entries(schemas)) {
   const row = agentGuide.split("\n").find((r) => r.startsWith("| `" + name));
@@ -146,10 +153,7 @@ try {
     await page
       .getByRole("heading", { name: "Automatic checkpoint", exact: true })
       .waitFor({ timeout: 5000 });
-    await page
-      .getByText("unfinished.ts", { exact: true })
-      .first()
-      .waitFor({ timeout: 5000 });
+    await page.getByText("created unfinished.ts").waitFor({ timeout: 5000 });
     await page
       .getByText(/Test outcomes are unknown/)
       .waitFor({ timeout: 5000 });
@@ -158,7 +162,13 @@ try {
     await page.getByLabel("Review action").selectOption("invalidated");
     await page.getByLabel("Review reason").fill("Fixture disproved");
     await page.getByRole("button", { name: "Save review" }).click();
-    await page.getByText("Unreported work").waitFor({ timeout: 5000 });
+    await page
+      .getByRole("heading", { name: "Investigate the queue" })
+      .waitFor({ timeout: 5000 });
+    await page.getByLabel("Filter by state").selectOption("invalidated");
+    await page.getByRole("button", { name: /Check retries/ }).waitFor();
+    await page.getByLabel("Search memory").fill("nothing like this");
+    await page.getByText("No records match.").waitFor();
     assert.equal((await fetch(new URL("/status", url))).status, 403);
     assert.equal(
       (

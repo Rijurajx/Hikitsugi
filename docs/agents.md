@@ -18,22 +18,23 @@ hikitsugi init --claude --instructions
 hikitsugi status --json
 ```
 
-Swap `--claude` for the agents the user works with. The options are `--claude`, `--codex`, `--copilot`, `--cursor`, `--gemini`, `--kiro`, `--opencode`, `--roo`, `--zed` and `--all`, and you can combine them. For any other MCP client, run `hikitsugi init --manual` and help the user paste the printed entry into its settings. Existing files are never overwritten. Hikitsugi prints a snippet to merge instead. The user must restart the client before the tools appear.
+Swap `--claude` for the agents the user works with. The options are `--claude`, `--codex`, `--copilot`, `--cursor`, `--gemini`, `--kiro`, `--opencode`, `--roo`, `--zed` and `--all`, and you can combine them. For any other MCP client, run `hikitsugi init --manual` and help the user paste the printed entry into its settings. Files the user wrote or edited are never overwritten. Hikitsugi prints a snippet to merge instead. Running `init` again refreshes unedited files it created. The user must restart the client before the tools appear.
 
 ## Follow this loop
 
 1. Call `get_handover` when the session starts. If several tasks are active, ask the user which one to resume.
-2. Read `automatic.files` and `recovery.files`. They list edits nobody reported. If `partial` is true, run `git status` too, because some files were left out.
-3. Check every entry in `warnings` before relying on that record. Rerun checks marked `stale`.
-4. Record decisions and failed approaches with `record_memory` as they happen. Attach evidence, and link the records they depend on.
-5. Call `save_checkpoint` after each meaningful change or test, and before you stop, even if the task is complete. When you continue a task, link the checkpoint you started from.
-6. Run tests as a separate command, such as `node --test` on its own. Results from commands joined with edits, pipes or other steps are not recorded.
+2. Start with `health.attention`. Each entry says what to check, why, and what to do. If `otherBranches` lists the work you need, call `get_handover` again with that `branch`.
+3. Read `automatic.files` and `recovery.files`. They list edits nobody reported. If `partial` is true, run `git status` too, because some files were left out.
+4. Check every entry in `warnings` before relying on that record. Rerun checks marked `stale`.
+5. Record decisions and failed approaches with `record_memory` as they happen. Attach evidence, and link the records they depend on.
+6. Call `save_checkpoint` after each meaningful change or test, and before you stop, even if the task is complete. When you continue a task, link the checkpoint you started from.
+7. Run tests as a separate command, such as `node --test` on its own. Results from commands joined with edits, pipes or other steps are not recorded.
 
 ## Tools
 
 | Tool              | Use it to                                   | Required arguments                                   |
 | ----------------- | ------------------------------------------- | ---------------------------------------------------- |
-| `get_handover`    | Resume a task                               | None. Optional `task`, `files`, `budget`             |
+| `get_handover`    | Resume a task                               | None. Optional `task`, `files`, `budget`, `branch`   |
 | `save_checkpoint` | Save a goal, its progress and the next step | `task`, `progress`, `next_step`, `idempotency_key`   |
 | `record_memory`   | Keep a decision, failure, fix or constraint | `kind`, `summary`, `idempotency_key`                 |
 | `search_memory`   | Find earlier records                        | `query`                                              |
@@ -60,7 +61,7 @@ Evidence paths are relative to the repository. Add `key` to watch one top-level 
 - Never store secrets, private conversations or chain-of-thought.
 - A changed file does not prove progress. Inspect the diff and run the tests.
 - You can request a review. Only the user confirms, invalidates or archives a record.
-- Memory belongs to one branch in one checkout. It does not follow merges or clones.
+- Memory belongs to one branch in one checkout. It does not follow merges or clones, but you can load another local branch by name.
 
 ## Commands without MCP
 

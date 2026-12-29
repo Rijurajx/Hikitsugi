@@ -4,7 +4,7 @@ Total 2:45, leaving 15 seconds spare under a three-minute limit. Read the **Say*
 
 ## Before recording
 
-- Reset the test project so two tests fail and nothing is saved.
+- Create a fresh project with `node fixtures/practice.ts ~/hikitsugi-video`, then run the two commands it prints. Two tests should fail. Use a new folder for each take.
 - Close every other window and turn on Do Not Disturb. Hide account names, email addresses and other projects.
 - Use large text in both apps and the terminal. Record at 1080p or higher.
 - Record each scene separately. You can cut out waiting, but show “sped up” on screen when you do. Never cut out something that went wrong and present it as one clean run.
@@ -74,6 +74,6 @@ Describe only what your recording shows. If Kiro does something different, chang
 
 **Does it work with Cursor?** Setup is built in and covered by automated tests. It has not been run in the real app yet. Claude Code, Kiro and Codex CLI have.
 
-**How reliable is it?** Two live recoveries out of two finished the task with nothing saved. In the first, Kiro left no record of its own work, and version 0.1.1 fixes the instructions behind that. It is one small task, so it is not a success rate.
+**How reliable is it?** Two live recoveries out of two finished the task with nothing saved. In the first, Kiro left no record of its own work, and version 0.1.1 fixes the instructions behind that. It is one small task, so it is not a success rate. The stale-advice warnings have their own [benchmark](benchmarks.md), including the cases they get wrong.
 
 **Who is it for?** Developers who already pay for or switch between two or more coding agents.

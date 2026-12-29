@@ -30,13 +30,13 @@ You need Git and Node 24.15.0 or later.
 npm install --global hikitsugi
 ```
 
-Then, inside your Git project, name the agents you use.
+Then run this inside your Git project. Press Enter to set up the agents it finds.
 
 ```sh
-hikitsugi init --claude --kiro --hooks --instructions
+hikitsugi init
 ```
 
-Restart your agents and work as usual. Add `--dry-run` to preview. Existing files are never overwritten. You get a snippet to merge instead.
+Restart your agents and work as usual. Add `--dry-run` to preview. Files you wrote or edited are never overwritten. You get a snippet to merge instead.
 
 It sets up Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Kiro, OpenCode, Roo Code and Zed. For any other MCP client, `hikitsugi init --manual` prints an entry to paste. Full handovers have been tested live with Claude Code, Kiro and Codex CLI. The rest are covered by automated tests, [listed in the guide](docs/guide.md#supported-agents).
 
@@ -45,9 +45,22 @@ It sets up Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Kiro, OpenCod
 - **Captures work automatically.** Saved file changes are recorded every five seconds while an agent is connected, and a later read catches up after a crash.
 - **Remembers goals and test results.** Optional hooks for Claude Code, Codex and Kiro record the objective and each recognized test run. Without hooks, agents still get file changes and anything they save themselves.
 - **Warns about outdated advice.** A decision can point at the exact setting it relied on. When that setting changes, Hikitsugi flags the decision and everything built on it, and leaves unrelated notes alone.
+- **Tells the next agent what to check.** Every handover starts with its state, such as Ready or Incomplete, and a short list of what changed, why it matters and what to do.
 - **Stays on your machine.** Memory lives in a private folder that Git ignores. There is no account, no telemetry and no API key. Agents you connect can read it and may send it to their own model provider. Read about [privacy](docs/privacy.md).
 
 Run `hikitsugi status` to see where a task stands, or `hikitsugi open` for a local dashboard.
+
+## Does the warning work?
+
+We labelled 57 notes across 16 kinds of change, such as an edited setting, a moved file or a reverted commit, and marked which notes a careful reviewer would recheck.
+
+| Method                                    | Found    | False alarms |
+| ----------------------------------------- | -------- | ------------ |
+| Notes alone                               | 0 of 19  | 0            |
+| Notes that name their files, and Git diff | 9 of 19  | 13           |
+| **Hikitsugi**                             | 17 of 19 | 3            |
+
+We wrote these scenarios ourselves, so treat them as a test of the rules, not a score for real projects. The [benchmarks](https://hikitsugi-mem.vercel.app/benchmarks/) list every case, including the ones it gets wrong. Run them with `pnpm bench`.
 
 ## Why now
 
@@ -78,11 +91,12 @@ It starts separate MCP clients, discards the local index, recovers everything fr
 ## Limits
 
 - One computer and one checkout. Memory does not sync between machines or worktrees.
+- Warnings depend on the evidence agents attach. A decision saved without any is never flagged, and a comment edit in a cited file raises a false alarm.
 - It sees saved files and simple test commands such as `node --test`. Unsaved edits and combined shell commands are missed.
 - Agents decide whether to follow the shared instructions, so review what they save.
 
 ## Learn more
 
-[Architecture](docs/ARCHITECTURE.md) · [Live CLI test](docs/live-handover.md) · [Live hook test](docs/live-hooks.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Video script](docs/demo.md) · [Site](docs/website.md) · [Releases](docs/release.md)
+[Architecture](docs/ARCHITECTURE.md) · [Live CLI test](docs/live-handover.md) · [Live hook test](docs/live-hooks.md) · [Benchmarks](docs/benchmarks.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Submission](docs/submission.md) · [Video script](docs/demo.md) · [Site](docs/website.md) · [Releases](docs/release.md)
 
 Independent project. [MIT license](LICENSE).

@@ -537,3 +537,11 @@ footer.painted .scene {
     display: none;
   }
 }
+
+.shot {
+  display: block;
+  width: 100%;
+  max-width: 880px;
+  height: auto;
+  border: 1.5px solid var(--pink);
+}

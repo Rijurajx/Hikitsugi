@@ -1,4 +1,6 @@
-Run `hikitsugi init` in each checkout and name the agents you use, such as `claude,cursor`. Add a plus sign to also create a shared AGENTS.md. Press Enter for manual setup. Without a terminal the default is manual.
+Run `hikitsugi init` in each checkout. It lists the agents found on your computer. Press Enter to set those up with a shared AGENTS.md, or name the ones you use, such as `claude,cursor`. It then asks whether to add hooks that remember goals and test results. Type `manual` to paste the settings yourself. Without a terminal the default is manual.
+
+Run it again after an upgrade. Files that Hikitsugi wrote and you have not edited are refreshed. Anything you edited stays as it is.
 
 For a scripted setup, preview the files and then apply the same selection.
 
@@ -84,6 +86,24 @@ Inspect automatic.files and recovery.files on resume.
 Verify unreported work. Add explicit context for decisions and tests.
 ```
 
+## Read a handover
+
+`hikitsugi status`, the dashboard and `get_handover` all start with one of these.
+
+| State               | Meaning                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| Ready               | The goal, progress and next step are recorded and nothing looks stale |
+| Ready with warnings | You can continue, but check the listed items first                    |
+| Incomplete          | Work was seen, but the goal or a checkpoint is missing                |
+| Needs attention     | Reports conflict, a review was requested, or something is not working |
+| No active task      | Nothing has been recorded on this branch                              |
+
+Each item says what changed, why it matters and what to do. Ready describes the record. It does not mean the code is correct.
+
+### Work on another branch
+
+Each branch keeps its own memory. On a branch without a checkpoint, Hikitsugi lists other local branches that have one. Ask your agent to load the handover from that branch. Its records are checked against the files you have now, and nothing is copied across.
+
 ## Resume after an interruption
 
 Hikitsugi records file changes automatically while an MCP client keeps the server running or the dashboard server is open. It checks every five seconds. Run `hikitsugi status`, refresh the dashboard or request `get_handover` to catch up immediately. These reads also catch changes still on disk after a crash. No agent save call is required.
@@ -142,4 +162,4 @@ Preview with `hikitsugi export --markdown`. Add `--out handover.md` for a new fi
 
 ## Troubleshooting
 
-Use Node 24.15.0. Run init again after interrupted setup. If the board fails, check installation, permissions and disk space. Close writers before copying the entire .hikitsugi for backup or restoring into the same checkout. Preserve SQLite for local reviews. If the dashboard expires after 30 minutes, reopen it. If flags appear unavailable, check exact top-level JSON keys, ignore rules and file size.
+Use Node 24.15.0 or later. Run init again after interrupted setup, or when status says a program is missing because Node or Hikitsugi moved. If Blackboard cannot start you can still read the last local copy, but nothing new is saved. Check installation, permissions and disk space. A damaged index or Blackboard file is renamed with `.damaged` and rebuilt from the other. Delete the renamed file once your records look right. Close writers before copying the entire .hikitsugi for backup or restoring into the same checkout. Preserve SQLite for local reviews. If the dashboard expires after 30 minutes, reopen it. If flags appear unavailable, check exact top-level JSON keys, ignore rules and file size.

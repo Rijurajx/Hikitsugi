@@ -20,10 +20,11 @@ assert.deepEqual(contents.filter((name) => !ui.test(name)).sort(), [
   "package/LICENSE",
   "package/NOTICE",
   "package/README.md",
+  "package/dist/hikitsugi.js",
   "package/dist/main.js",
   "package/package.json",
 ]);
-assert.equal(contents.length, 8);
+assert.equal(contents.length, 9);
 for (const name of contents)
   assert.doesNotMatch(exec("tar", "-xzOf", file, name), /\/(Users|home)\/\w/);
 assert.equal(
