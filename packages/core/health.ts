@@ -109,7 +109,8 @@ export function health(facts: Facts) {
   const attention: Attention[] = [...(facts.notices ?? [])];
   const objective = facts.goal ?? activity?.goal;
   const others = facts.otherBranches ?? [];
-  const work = !!automatic?.files.length;
+  // Setup writes AGENTS.md itself, so on its own it is not unfinished work.
+  const work = !!automatic?.files.some((file) => file !== "AGENTS.md");
   const check = activity?.checks[0];
   const failing = activity?.checks.find((c) => c.outcome === "failed");
   const outdated = activity?.checks.find((c) => c.stale);
@@ -229,11 +230,15 @@ export function report(facts: Facts & { health: Health }, times = ago) {
     field("Check", check.command + " · " + check.label);
   field("Next step", health.next);
   if (automatic?.changes.length) {
-    lines.push("", "Changed files, seen " + times(automatic.savedAt));
+    if (lines.at(-1)) lines.push("");
+    lines.push("Changed files, seen " + times(automatic.savedAt));
     for (const file of automatic.changes)
       lines.push("  " + file.kind + " " + file.path);
   }
-  if (health.attention.length) lines.push("", "Check first");
+  if (health.attention.length) {
+    if (lines.at(-1)) lines.push("");
+    lines.push("Check first");
+  }
   health.attention.forEach((item, i) => {
     lines.push(i + 1 + ". " + item.what, "   " + item.why);
     for (const text of item.affects ?? []) lines.push("   Affects: " + text);

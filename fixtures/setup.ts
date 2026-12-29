@@ -46,7 +46,7 @@ try {
   assert.equal(read(".codex/config.toml"), codex);
   assert.equal(read("AGENTS.md"), agents);
   status = JSON.parse(hikitsugi("status", "--json"));
-  assert.equal(status.health.state, "Incomplete");
+  assert.equal(status.health.state, "No active task");
 
   // A file the user changed is theirs.
   const edited = agents + "\nUse tabs.\n";
