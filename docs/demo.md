@@ -5,6 +5,7 @@ Total 2:45, leaving 15 seconds spare under a three-minute limit. Read the **Say*
 ## Before recording
 
 - Create a fresh project with `node fixtures/practice.ts ~/hikitsugi-video`, then run the two commands it prints. Two tests should fail. Use a new folder for each take.
+- Check that `hikitsugi status` says “No active task” before you start.
 - Close every other window and turn on Do Not Disturb. Hide account names, email addresses and other projects.
 - Use large text in both apps and the terminal. Record at 1080p or higher.
 - Record each scene separately. You can cut out waiting, but show “sped up” on screen when you do. Never cut out something that went wrong and present it as one clean run.
@@ -21,7 +22,7 @@ Total 2:45, leaving 15 seconds spare under a three-minute limit. Read the **Say*
 
 **Say** “This is Hikitsugi, Japanese for handing work over. It's open source, it runs on your machine, and it lets one coding agent pick up where another stopped.”
 
-## 0:35 to 1:05 · Claude Code stops halfway
+## 0:35 to 1:15 · Claude Code stops halfway
 
 **Show** Claude Code in the test project. Paste this prompt.
 
@@ -29,11 +30,19 @@ Total 2:45, leaving 15 seconds spare under a three-minute limit. Read the **Say*
 Implement queue retries and the delay between them. First run exactly `node --test` to see what fails. Then fix only the maxAttempts test in queue.js and run exactly `node --test` again. Stop there and wait for my review. Do not save or record anything in Hikitsugi yet.
 ```
 
-Speed up the wait. When it stops, close the session, then run `hikitsugi status` in the terminal.
+Speed up the wait. When it stops, close the session, then run `hikitsugi status` in the terminal. Zoom in on these lines and hold for four seconds.
 
-**Say** “Here Claude Code is adding retries to a job queue. Two tests fail. It fixes one, and I stop it there. I also told it not to save any notes, because a real crash wouldn't leave any. But Hikitsugi already has the goal, the changed file and the failing test.”
+```text
+Handover: Incomplete
 
-## 1:05 to 1:55 · Kiro finishes
+Goal             Implement queue retries and the delay between them
+Last checkpoint  None
+Check            node --test · Failed · exit 1
+```
+
+**Say** “Claude Code is adding retries to a job queue. Two tests fail. It fixes one, and I stop it there. I told it to save no notes, because a real crash wouldn't leave any. Hikitsugi calls this handover incomplete, and says why. But it already has the goal, the changed file and the failing test.”
+
+## 1:15 to 2:05 · Kiro finishes
 
 **Show** Kiro opening the same folder in a new chat. Paste this line, and keep it on screen for a moment.
 
@@ -41,29 +50,36 @@ Speed up the wait. When it stops, close the session, then run `hikitsugi status`
 Use Hikitsugi to continue where we left off.
 ```
 
-Pause on Kiro's first reply. Speed up the rest until the tests pass.
+Pause on Kiro's first reply. Speed up the rest until the tests pass. Then run `hikitsugi status` again, with the same zoom as before, so the two screens are easy to compare.
 
-**Say** “Now I open Kiro, a different app from a different company. I give it one line. I don't mention retries, or the failing test. It reads the handover, finds the unfinished delay, keeps Claude's work, and finishes the job. All three tests pass.”
+```text
+Handover: Ready
+
+Check            node --test · Passed after failure · exit 0
+```
+
+**Say** “Now I open Kiro, a different app from a different company. I give it one line. I don't mention retries, or the failing test. It reads the handover, finds the unfinished delay, keeps Claude's work and finishes the job. Same command as before. Incomplete is now Ready. The test failed in one app and passed in another, and that's on record.”
 
 Describe only what your recording shows. If Kiro does something different, change the words.
 
-## 1:55 to 2:25 · Old advice gets flagged
+## 2:05 to 2:30 · Old advice gets flagged
 
-**Show** `hikitsugi status` with “Passed after failure”. Then open the Demo page on the website and step through to the changed setting.
+**Show** “Know what to check first” on the website, zoomed in on “worker in config.json changed from false to true”. Then show the table at the top of the Benchmarks page.
 
-**Say** “The test failed in one app and passed in another, and that's on record. Hikitsugi also watches for advice that stops being true. In this example a decision depended on one setting. When the setting changes, that decision is flagged, along with everything built on it. Unrelated notes are left alone.”
+**Say** “It also catches advice that stops being true. Here one setting changed, so Hikitsugi flags the decisions that relied on it, and says what to do. In our own benchmark it caught 17 of 19 outdated notes, with three false alarms. A plain Git diff caught nine.”
 
-## 2:25 to 2:45 · Close
+## 2:30 to 2:45 · Close
 
 **Show** the agent list on the website, then the install command and links.
 
-**Say** “It sets up nine coding agents and works with any MCP client. It's built on Stateful Swarms' Blackboard, and it needs no account. Install it from npm, try it on your next task, and tell me where it breaks.”
+**Say** “It sets up nine coding agents and works with any MCP client. It's built on Blackboard from Stateful Swarms, and needs no account. Try it on your next task, and tell me where it breaks.”
 
 ## If a live agent misbehaves
 
 - **It asks for permission.** Read it, choose Allow, and cut the wait.
 - **It asks which task to resume, or stops early.** Reset and record again. Keep the failed take, because it is useful feedback.
-- **It finishes but saves no checkpoint.** The tests passing is still the result. Leave out the line about it being on record.
+- **It finishes but saves no checkpoint.** Status stays Incomplete, so leave out the line about Ready. The tests passing is still the result.
+- **Status says Ready with warnings.** Read the list on screen and say what it found. Do not call it Ready.
 - **An account runs out of credits.** Run `pnpm demo` and use the website example. Say that it is a recorded example with test clients, not live agents.
 
 ## Questions to expect
