@@ -127,6 +127,10 @@ footer nav a:hover {
   padding: 16px var(--edge) 0;
   max-width: calc(720px + var(--edge) * 2);
 }
+/* Narrow enough that the video button sits under the install command. */
+.hero .actions {
+  max-width: 640px;
+}
 .intro p {
   max-width: 490px;
   margin: 0 0 26px;
