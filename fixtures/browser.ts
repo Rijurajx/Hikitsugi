@@ -169,13 +169,15 @@ try {
       .getByRole("heading", { name: "Dashboard fixture" })
       .waitFor({ timeout: 5000 });
     await page
-      .getByRole("heading", { name: "Automatic checkpoint", exact: true })
+      .getByRole("heading", { name: "Changed files", exact: true })
       .waitFor({ timeout: 5000 });
     await page.getByText("created unfinished.ts").waitFor({ timeout: 5000 });
     await page
       .getByText(/Test outcomes are unknown/)
       .waitFor({ timeout: 5000 });
     await page.getByText(/Investigate the queue/).waitFor({ timeout: 5000 });
+    // The goal and next step are recorded, but nothing was tested.
+    assert.equal(await page.locator(".blossom .full").count(), 3);
     await page.getByRole("button", { name: "Review", exact: true }).click();
     await page.getByLabel("Review action").selectOption("invalidated");
     await page.getByLabel("Review reason").fill("Fixture disproved");

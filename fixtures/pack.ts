@@ -15,7 +15,8 @@ exec("npm", "install", "--global", "./" + file);
 const cli = path.join(cwd, "bin/hikitsugi");
 // Everything listed here becomes public when the package is published.
 const contents = exec("tar", "-tzf", file).trim().split("\n");
-const ui = /^package\/dist\/ui\/(index\.html|assets\/index-[\w-]+\.(js|css))$/;
+const ui =
+  /^package\/dist\/ui\/(index\.html|assets\/(index-[\w-]+\.(js|css)|(mark|paper)-[\w-]+\.svg|playfair-[\w-]+\.woff2))$/;
 assert.deepEqual(contents.filter((name) => !ui.test(name)).sort(), [
   "package/LICENSE",
   "package/NOTICE",
@@ -24,7 +25,7 @@ assert.deepEqual(contents.filter((name) => !ui.test(name)).sort(), [
   "package/dist/main.js",
   "package/package.json",
 ]);
-assert.equal(contents.length, 9);
+assert.equal(contents.length, 12);
 for (const name of contents)
   assert.doesNotMatch(exec("tar", "-xzOf", file, name), /\/(Users|home)\/\w/);
 assert.equal(

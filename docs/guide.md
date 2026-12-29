@@ -100,6 +100,8 @@ Verify unreported work. Add explicit context for decisions and tests.
 
 Each item says what changed, why it matters and what to do. Ready describes the record. It does not mean the code is correct.
 
+The dashboard also draws a blossom. Each petal fills when one thing is in place: a goal, a checkpoint, a written next step, passing tests and nothing left to check. A task can be Ready with four petals, for example when no test run was recorded.
+
 ### Work on another branch
 
 Each branch keeps its own memory. On a branch without a checkpoint, Hikitsugi lists other local branches that have one. Ask your agent to load the handover from that branch. Its records are checked against the files you have now, and nothing is copied across.

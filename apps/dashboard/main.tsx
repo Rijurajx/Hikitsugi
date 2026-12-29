@@ -24,6 +24,82 @@ const states: Record<string, string> = {
 };
 const label = (row: Row) =>
   row.history ? "Earlier" : (states[row.state] ?? row.state);
+const agents: Record<string, string> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  kiro: "Kiro",
+};
+const tones: Record<string, string> = {
+  Ready: "good",
+  "Ready with warnings": "warn",
+  Incomplete: "warn",
+  "Needs attention": "bad",
+};
+
+// What the next agent needs. The blossom shows one petal for each.
+function parts({ health, next, activity }: Status) {
+  const idle = health.state === "No active task";
+  const checks = activity?.checks ?? [];
+  return [
+    { name: "Goal recorded", done: !!health.objective },
+    { name: "Checkpoint saved", done: !!health.lastCheckpoint },
+    { name: "Next step written", done: !!next },
+    {
+      name: "Tests passing",
+      done:
+        !!checks.length &&
+        checks.every((check) => check.outcome === "passed" && !check.stale),
+    },
+    { name: "Nothing left to check", done: !idle && !health.attention.length },
+  ];
+}
+function Blossom({ petals }: { petals: boolean[] }) {
+  return (
+    <svg className="blossom" viewBox="-20 -20 40 40" aria-hidden="true">
+      {petals.map((full, i) => (
+        <g key={i} transform={`rotate(${i * 72})`}>
+          <path
+            className={full ? "full" : ""}
+            d="M0-1C-8-6-7-15-2.6-18L0-15.4 2.6-18C7-15 8-6 0-1Z"
+          />
+        </g>
+      ))}
+      <circle r="2.4" />
+    </svg>
+  );
+}
+
+// Recorded moments only, oldest first.
+function story({ activity, timeline, health }: Status) {
+  const events: { time: string; title: string; by?: string; tone?: string }[] =
+    [];
+  if (activity?.goal && activity.startedAt)
+    events.push({
+      time: activity.startedAt,
+      title: "Goal set",
+      by: agents[activity.source ?? ""],
+    });
+  for (const check of activity?.checks ?? []) {
+    if (check.previousFailure)
+      events.push({
+        time: check.previousFailure,
+        title: check.command + " failed",
+        tone: "bad",
+      });
+    events.push({
+      time: check.time,
+      title:
+        check.command +
+        (check.outcome === "unknown" ? " finished" : " " + check.outcome),
+      by: agents[check.client],
+      tone: { passed: "good", failed: "bad", unknown: "" }[check.outcome],
+    });
+  }
+  for (const row of timeline)
+    if (row.kind === "checkpoint" && row.task === health.objective)
+      events.push({ time: row.time, title: "Checkpoint saved" });
+  return events.sort((a, b) => a.time.localeCompare(b.time)).slice(-6);
+}
 function Dashboard() {
   const [status, set] = useState<Status>(),
     [error, fail] = useState(""),
@@ -109,62 +185,93 @@ function Dashboard() {
   const dependents = focus
     ? rows.filter((r) => r.links.includes(focus.id))
     : [];
+  const petals = parts(status);
+  const events = story(status);
+  const testsPass = petals.find((part) => part.name === "Tests passing")?.done;
+  const changes = [
+    ...(automatic?.changes ?? []),
+    ...(recovery?.files ?? [])
+      .filter((file) => !automatic?.files.includes(file))
+      .map((file) => ({ path: file, kind: "changed" })),
+  ];
   return (
     <>
-      <nav>
-        <span>Hikitsugi / {status.branch.replace("refs/heads/", "")}</span>
+      <header>
+        <span className="wordmark">Hikitsugi</span>
+        <span className="branch">
+          {status.branch.replace("refs/heads/", "")}
+        </span>
+        <small>Checked {new Date(status.synced).toLocaleTimeString()}</small>
         <button onClick={() => refresh()}>Refresh</button>
-      </nav>
-      <p
-        className={"state" + (health.state.startsWith("Ready") ? "" : " warn")}
-      >
-        {health.state}
-      </p>
-      <h2>
-        {health.objective ||
-          (automatic?.files.length ? "Unreported work" : "No checkpoint yet")}
-      </h2>
-      {status.progress && <p>{status.progress}</p>}
-      <dl>
-        {health.next && (
-          <div>
-            <dt>Next step</dt>
-            <dd>{health.next}</dd>
-          </div>
-        )}
+      </header>
+      <section className="hero">
         <div>
-          <dt>Last checkpoint</dt>
-          <dd>
-            {health.lastCheckpoint ? (
-              <time dateTime={health.lastCheckpoint}>
-                {ago(health.lastCheckpoint)}
-              </time>
-            ) : (
-              "None"
-            )}
-          </dd>
+          <p className={"state " + (tones[health.state] ?? "")}>
+            {health.state}
+          </p>
+          <h1>
+            {health.objective ||
+              (automatic?.files.length
+                ? "Unreported work"
+                : "No checkpoint yet")}
+          </h1>
+          {status.progress && <p className="progress">{status.progress}</p>}
+          {health.next && (
+            <div className="next">
+              <h2>Next step</h2>
+              <p>{health.next}</p>
+            </div>
+          )}
+          {(health.objective || !!automatic?.files.length) && (
+            <button
+              className="primary"
+              onClick={async () => {
+                await navigator.clipboard.writeText(
+                  report({ ...status, rows: status.timeline }),
+                );
+                copy(true);
+              }}
+            >
+              {copied ? "Copied" : "Copy handover"}
+            </button>
+          )}
         </div>
-        <div>
-          <dt>Last test</dt>
-          <dd>{health.lastCheck ?? "None recorded"}</dd>
+        <div className="summary">
+          <Blossom petals={petals.map((part) => part.done)} />
+          <ul>
+            {petals.map((part) => (
+              <li key={part.name} className={part.done ? "done" : ""}>
+                {part.name}
+                <span className="hidden">{part.done ? ", yes" : ", no"}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </dl>
-      {(health.objective || !!automatic?.files.length) && (
-        <button
-          className="primary"
-          onClick={async () => {
-            await navigator.clipboard.writeText(
-              report({ ...status, rows: status.timeline }),
-            );
-            copy(true);
-          }}
-        >
-          {copied ? "Copied" : "Copy handover"}
-        </button>
+      </section>
+      {events.length > 1 && (
+        <section>
+          <h2>How it got here</h2>
+          <ol className="story">
+            {events.map((event) => (
+              <li key={event.time + event.title} className={event.tone}>
+                <strong>{event.title}</strong>
+                <small>
+                  {event.by && event.by + " · "}
+                  <time
+                    dateTime={event.time}
+                    title={new Date(event.time).toLocaleString()}
+                  >
+                    {ago(event.time)}
+                  </time>
+                </small>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
       {!!health.attention.length && (
         <section>
-          <h3>Check first</h3>
+          <h2>Check first</h2>
           <ol className="attention">
             {health.attention.map((item) => (
               <li key={item.what}>
@@ -189,56 +296,62 @@ function Dashboard() {
           {!!health.more && <p>And {health.more} more.</p>}
         </section>
       )}
-      <div className="split">
-        {automatic && (
-          <section>
-            <h3>Automatic checkpoint</h3>
-            <small>Seen {ago(automatic.savedAt)}</small>
-            <p>{automatic.summary}</p>
-            {!!automatic.files.length && (
-              <pre>
-                {automatic.changes
-                  .map((change) => change.kind + " " + change.path)
-                  .join("\n")}
-              </pre>
-            )}
-          </section>
-        )}
-        {!!recovery?.files.length && (
-          <section>
-            <h3>Since the last checkpoint</h3>
-            <small>Saved {ago(recovery.savedAt)}</small>
-            <p>{recovery.guidance}</p>
-            <pre>{recovery.files.join("\n")}</pre>
-          </section>
-        )}
-        {activity && (
-          <section>
-            <h3>Goal and tests seen by hooks</h3>
-            {activity.goal && activity.goal !== health.objective && (
+      {(!!changes.length || activity || automatic) && (
+        <div className="split">
+          {(!!changes.length || automatic) && (
+            <section>
+              <h2>Changed files</h2>
+              <ul className="files">
+                {changes.map((change) => (
+                  <li key={change.path}>
+                    <span className={"tag " + change.kind}>{change.kind}</span>{" "}
+                    <code>{change.path}</code>
+                    {recovery?.files.includes(change.path) && (
+                      <small> since the last checkpoint</small>
+                    )}
+                  </li>
+                ))}
+              </ul>
               <p>
-                Latest request: {activity.goal} · {activity.source}
+                {recovery?.files.length && !testsPass
+                  ? recovery.guidance
+                  : automatic?.summary}
               </p>
-            )}
-            {activity.checks.map((check) => (
-              <div className="row" key={check.time + check.command}>
-                <code>{check.command}</code>
-                <span
-                  className={
-                    check.outcome !== "passed" || check.stale ? "warn" : ""
-                  }
-                >
-                  {check.label}
-                </span>
-              </div>
-            ))}
-            {!activity.checks.length && <p>No test runs recorded.</p>}
-          </section>
-        )}
-      </div>
+            </section>
+          )}
+          {activity && (
+            <section>
+              <h2>Tests</h2>
+              {activity.checks.map((check) => (
+                <div className="row" key={check.time + check.command}>
+                  <code>{check.command}</code>
+                  <span
+                    className={
+                      check.outcome === "failed"
+                        ? "bad"
+                        : check.outcome === "passed" && !check.stale
+                          ? "good"
+                          : "warn"
+                    }
+                  >
+                    {check.label}
+                  </span>
+                </div>
+              ))}
+              {!activity.checks.length && <p>No test runs recorded.</p>}
+              {activity.goal && activity.goal !== health.objective && (
+                <p>
+                  Latest request: {activity.goal}
+                  {activity.source && " · " + agents[activity.source]}
+                </p>
+              )}
+            </section>
+          )}
+        </div>
+      )}
       {!rows.length ? (
         <section className="panel">
-          <h3>Continue in another agent</h3>
+          <h2>Continue in another agent</h2>
           <p>Open the same folder and branch in your next agent, then say</p>
           <pre>Use Hikitsugi to continue where we left off.</pre>
           <p>
@@ -251,7 +364,7 @@ function Dashboard() {
       ) : (
         <div className="split">
           <section>
-            <h3>Records</h3>
+            <h2>Records</h2>
             <div className="filters">
               <input
                 placeholder="Search memory"
@@ -282,14 +395,14 @@ function Dashboard() {
               <p>Showing the newest 200 of {shown.length}. Search to narrow.</p>
             )}
           </section>
-          <section ref={details}>
-            <h3>Selected record</h3>
+          <section ref={details} className="detail">
+            <h2>Selected record</h2>
             <div className="panel">
               <small>
                 {focus.kind} · {label(focus)} · saved{" "}
                 {new Date(focus.time).toLocaleString()}
               </small>
-              <p className="summary">{focus.summary}</p>
+              <p className="quote">{focus.summary}</p>
               {reason && !focus.history && (
                 <p className="warn">
                   {reason.what}. {reason.action}
@@ -307,13 +420,13 @@ function Dashboard() {
               )}
               {!!required.length && (
                 <>
-                  <h4>Built on</h4>
+                  <h3>Built on</h3>
                   {required.map(node)}
                 </>
               )}
               {!!dependents.length && (
                 <>
-                  <h4>Used by</h4>
+                  <h3>Used by</h3>
                   {dependents.map(node)}
                 </>
               )}
@@ -331,7 +444,7 @@ function Dashboard() {
                   });
                 }}
               >
-                <h4>Your decision</h4>
+                <h3>Your decision</h3>
                 <select name="action" aria-label="Review action">
                   <option value="active">Still true with today's files</option>
                   <option value="invalidated">Disproved</option>

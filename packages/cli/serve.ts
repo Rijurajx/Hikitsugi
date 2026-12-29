@@ -51,16 +51,17 @@ export function serve(quiet: boolean) {
       }
       if (
         req.method !== "GET" ||
-        (url !== "/" && !/^\/assets\/[\w-]+\.(css|js)$/.test(url))
+        (url !== "/" && !/^\/assets\/[\w-]+\.(css|js|svg|woff2)$/.test(url))
       )
         return deny(404);
       res.setHeader(
         "Content-Type",
-        url === "/"
-          ? "text/html"
-          : url.endsWith("js")
-            ? "text/javascript"
-            : "text/css",
+        {
+          js: "text/javascript",
+          css: "text/css",
+          svg: "image/svg+xml",
+          woff2: "font/woff2",
+        }[url.split(".").at(-1)!] ?? "text/html",
       );
       res.end(
         fs.readFileSync(

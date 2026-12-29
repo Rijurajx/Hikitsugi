@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+Not published yet.
+
+Redesign the dashboard to match the website, in light and dark. A blossom fills one petal for each thing the next agent needs, and a timeline shows how the task got here, including which agent ran each test.
+
 ## 0.2.0
 
 29 December 2026.

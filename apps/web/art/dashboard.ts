@@ -75,9 +75,10 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const url = String((await once(child.stdout, "data"))[0]).trim();
   const page = await browser.newPage({
-    viewport: { width: 1120, height: 740 },
+    viewport: { width: 1240, height: 1110 },
     deviceScaleFactor: 2,
     colorScheme: "light",
+    reducedMotion: "reduce",
   });
   await page.goto(url);
   await page.getByText("Check first").waitFor();
