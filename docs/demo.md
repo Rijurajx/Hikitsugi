@@ -7,6 +7,7 @@ Total 2:45, leaving 15 seconds spare under a three-minute limit. Read the **Say*
 - Create a fresh project with `node fixtures/practice.ts ~/hikitsugi-video`, then run the two commands it prints. Two tests should fail. Use a new folder for each take.
 - Check that `hikitsugi status` says “No active task” before you start.
 - Close every other window and turn on Do Not Disturb. Hide account names, email addresses and other projects.
+- `hikitsugi open` prints a link with a private key. Keep that terminal out of the recording, and run it again if the page expires after 30 minutes.
 - Use large text in both apps and the terminal. Record at 1080p or higher.
 - Record each scene separately. You can cut out waiting, but show “sped up” on screen when you do. Never cut out something that went wrong and present it as one clean run.
 
@@ -40,7 +41,9 @@ Last checkpoint  None
 Check            node --test · Failed · exit 1
 ```
 
-**Say** “Claude Code is adding retries to a job queue. Two tests fail. It fixes one, and I stop it there. I told it to save no notes, because a real crash wouldn't leave any. Hikitsugi calls this handover incomplete, and says why. But it already has the goal, the changed file and the failing test.”
+Then cut to the dashboard from `hikitsugi open`, with one petal filled.
+
+**Say** “Claude Code is adding retries to a job queue. Two tests fail. It fixes one, and I stop it there. I told it to save no notes, because a real crash wouldn't leave any. Hikitsugi calls this incomplete, with one petal out of five. But it already has the goal, the changed file and the failing test.”
 
 ## 1:15 to 2:05 · Kiro finishes
 
@@ -58,7 +61,9 @@ Handover: Ready
 Check            node --test · Passed after failure · exit 0
 ```
 
-**Say** “Now I open Kiro, a different app from a different company. I give it one line. I don't mention retries, or the failing test. It reads the handover, finds the unfinished delay, keeps Claude's work and finishes the job. Same command as before. Incomplete is now Ready. The test failed in one app and passed in another, and that's on record.”
+Cut to the dashboard again and press Refresh. Hold on the full blossom and the timeline.
+
+**Say** “Now I open Kiro, a different app from a different company. I give it one line. I don't mention retries, or the failing test. It reads the handover, finds the unfinished delay, keeps Claude's work and finishes the job. Incomplete is now Ready, and the blossom is full. The timeline shows the test failing, then passing in Kiro.”
 
 Describe only what your recording shows. If Kiro does something different, change the words.
 
@@ -79,6 +84,7 @@ Describe only what your recording shows. If Kiro does something different, chang
 - **It asks for permission.** Read it, choose Allow, and cut the wait.
 - **It asks which task to resume, or stops early.** Reset and record again. Keep the failed take, because it is useful feedback.
 - **It finishes but saves no checkpoint.** Status stays Incomplete, so leave out the line about Ready. The tests passing is still the result.
+- **The blossom is not full.** Say how many petals it has and what is missing.
 - **Status says Ready with warnings.** Read the list on screen and say what it found. Do not call it Ready.
 - **An account runs out of credits.** Run `pnpm demo` and use the website example. Say that it is a recorded example with test clients, not live agents.
 
