@@ -10,7 +10,7 @@ Hikitsugi (引き継ぎ, Japanese for handing work over) is a small local MCP se
 Use Hikitsugi to continue where we left off.
 ```
 
-**[Watch the video](https://www.youtube.com/watch?v=O85dPsilcmY)** (2:38), where Claude Code starts a task and Kiro finishes it.
+**[Watch the video](https://www.youtube.com/watch?v=O85dPsilcmY)** (2:38), where Claude Code starts a task and Kiro finishes it, or **[read the story](https://medium.com/@iphonerijuraj/i-stopped-claude-code-halfway-through-a-task-kiro-finished-it-from-one-line-71818f9e9d87)** on Medium.
 
 [Website](https://hikitsugi-mem.vercel.app) · [Demo](https://hikitsugi-mem.vercel.app/demo/) · [npm](https://www.npmjs.com/package/hikitsugi) · [Guide](docs/guide.md) · [Instructions for agents](docs/agents.md)
 

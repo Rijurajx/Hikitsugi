@@ -127,7 +127,7 @@ footer nav a:hover {
   padding: 16px var(--edge) 0;
   max-width: calc(720px + var(--edge) * 2);
 }
-/* Narrow enough that the video button sits under the install command. */
+/* Narrow enough that the video and story buttons sit under the install command. */
 .hero .actions {
   max-width: 640px;
 }
@@ -521,6 +521,12 @@ footer.painted .scene {
   }
 }
 @media (max-width: 520px) {
+  .hero .actions {
+    column-gap: 10px;
+  }
+  .hero .actions .button {
+    padding-inline: 14px;
+  }
   .command code {
     font-size: 12px;
     padding-inline: 12px;
